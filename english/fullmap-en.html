@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chongqing FullMap Information Technology Co., Ltd. | 4D Geospatial Information Services</title>
+<meta name="keywords" content="FullMap, Chongqing FullMap, GIS, 3D GIS, LiDAR, geographic information system, digital power plant, smart construction site, 3D visualization, SLAM, AI GIS, surveying, mapping">
+<meta name="description" content="Chongqing FullMap Information Technology Co., Ltd. is a team of PhDs, master's graduates and engineers specializing in GIS, 3D LiDAR surveying and industry informatization, delivering integrated digital plant, digital engineering and digital forestry solutions.">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --ink:#070a11;
+    --ink-2:#0c1220;
+    --panel:#111a2b;
+    --line:rgba(160,190,230,.14);
+    --cyan:#2ec4ff;
+    --teal:#25e0c0;
+    --text:#e8eef8;
+    --muted:#93a4bd;
+    --gold:#f0b429;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:"Roboto","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-weight:300;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,h4,h5{font-family:"Montserrat","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:600;line-height:1.25;letter-spacing:.01em}
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  .wrap{width:min(1180px,90vw);margin:0 auto}
+  .eyebrow{
+    font-family:"Montserrat",sans-serif;font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--cyan);font-weight:600;display:inline-flex;align-items:center;gap:.7rem;
+  }
+  .eyebrow::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  .section{padding:clamp(64px,9vw,120px) 0;position:relative}
+  .section-head{max-width:760px;margin-bottom:clamp(36px,5vw,64px)}
+  .section-head h2{font-size:clamp(1.9rem,4vw,3rem);margin:.9rem 0 .8rem;font-weight:700}
+  .section-head p{color:var(--muted);font-size:1.02rem;max-width:620px}
+  .divider{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+
+  /* ---------- nav ---------- */
+  header.nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(7,10,17,.72);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;gap:2rem;height:76px}
+  .brand{display:flex;align-items:center;gap:.85rem;min-width:0}
+  .brand-mark{
+    width:38px;height:38px;flex:0 0 38px;border-radius:10px;
+    background:conic-gradient(from 210deg,#2ec4ff,#25e0c0,#1668ff,#2ec4ff);
+    position:relative;box-shadow:0 0 22px rgba(46,196,255,.35);
+  }
+  .brand-mark::after{content:"";position:absolute;inset:9px;border-radius:5px;background:var(--ink);border:1px solid rgba(46,196,255,.6)}
+  .brand-text span{display:block}
+  .brand-name{font-family:"Montserrat",sans-serif;font-weight:700;font-size:.98rem;letter-spacing:.02em;white-space:nowrap}
+  .brand-sub{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+  nav ul{display:flex;align-items:center;gap:clamp(14px,2vw,34px);list-style:none}
+  nav a{font-family:"Montserrat",sans-serif;font-size:.8rem;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:#c3d0e4;position:relative;padding:.4rem 0;transition:color .25s}
+  nav a::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:0;background:var(--cyan);transition:width .3s}
+  nav a:hover{color:#fff}
+  nav a:hover::after{width:100%}
+  .nav-mail{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--muted)}
+  .nav-mail svg{width:15px;height:15px;stroke:var(--cyan)}
+  @media(max-width:900px){
+    .nav-mail{display:none}
+    nav ul{gap:14px}
+    nav a{font-size:.7rem;letter-spacing:.08em}
+  }
+  @media(max-width:680px){
+    .brand-sub{display:none}
+    .nav-inner{height:64px;gap:1rem}
+    .brand-name{font-size:.82rem}
+    nav ul{gap:10px}
+    nav a{font-size:.62rem;letter-spacing:.04em}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;min-height:calc(100vh - 76px);display:flex;align-items:center;
+    background:url("https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ggbnbn2IcorpHNxcc4xcjtixndf") no-repeat center right / cover;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(1100px 620px at 12% 45%,rgba(7,10,17,.96) 0%,rgba(7,10,17,.82) 45%,rgba(7,10,17,.25) 78%,transparent 100%),
+      linear-gradient(180deg,rgba(7,10,17,.85) 0%,rgba(7,10,17,.2) 35%,rgba(7,10,17,.92) 100%);
+  }
+  .hero-inner{position:relative;z-index:2;padding:clamp(56px,10vh,110px) 0}
+  .hero h1{font-size:clamp(2rem,4.6vw,3.7rem);font-weight:800;letter-spacing:-.01em;max-width:15ch}
+  .hero h1 em{font-style:normal;color:var(--cyan)}
+  .hero .rule{width:64px;height:2px;background:var(--cyan);margin:1.7rem 0}
+  .hero h2{
+    font-family:"Montserrat",sans-serif;font-size:clamp(.85rem,1.5vw,1.05rem);font-weight:600;
+    letter-spacing:.34em;text-transform:uppercase;color:#fff;
+  }
+  .hero .hero-sub{margin-top:1.5rem;color:#c6d3e6;font-size:1rem;max-width:44ch}
+  .hero .hero-sub strong{color:#fff;font-weight:500}
+  .hero-tags{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:2.2rem}
+  .hero-tags span{
+    font-family:"Montserrat",sans-serif;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;
+    border:1px solid rgba(46,196,255,.35);color:#bfe9ff;border-radius:999px;padding:.42rem .9rem;
+    background:rgba(46,196,255,.06);
+  }
+  .scroll-hint{
+    position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:2;
+    font-family:"Montserrat",sans-serif;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:.6rem;
+  }
+  .scroll-hint i{display:block;width:1px;height:34px;background:linear-gradient(180deg,var(--cyan),transparent);animation:drop 1.9s ease-in-out infinite}
+  @keyframes drop{0%,100%{opacity:.2;transform:scaleY(.6)}50%{opacity:1;transform:scaleY(1)}}
+
+  /* ---------- about ---------- */
+  .about-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(32px,5vw,76px);align-items:start}
+  .about-copy h3{font-size:clamp(1.35rem,2.4vw,1.9rem);font-weight:700;margin-bottom:.5rem}
+  .about-copy .cn{font-family:"Montserrat",sans-serif;font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:1.5rem}
+  .about-copy p{color:#c2cfe1;font-size:1.02rem}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:2.2rem;border-radius:12px;overflow:hidden}
+  .stat{background:#0b1220;padding:1.3rem 1.4rem}
+  .stat b{display:block;font-family:"Montserrat",sans-serif;font-size:1.5rem;font-weight:700;color:#fff;letter-spacing:-.01em}
+  .stat span{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .sol-list{list-style:none;display:grid;gap:.85rem}
+  .sol-list li{
+    display:flex;gap:1rem;align-items:flex-start;padding:1.15rem 1.3rem;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid var(--line);border-radius:12px;transition:border-color .3s,transform .3s,background .3s;
+  }
+  .sol-list li:hover{border-color:rgba(46,196,255,.45);transform:translateX(4px);background:rgba(46,196,255,.06)}
+  .sol-list .idx{
+    font-family:"Montserrat",sans-serif;font-size:.72rem;font-weight:700;color:var(--cyan);
+    border:1px solid rgba(46,196,255,.4);border-radius:6px;padding:.18rem .45rem;flex:0 0 auto;margin-top:.18rem;
+  }
+  .sol-list p{font-size:.97rem;color:#d3deee}
+  @media(max-width:880px){.about-grid{grid-template-columns:1fr}}
+
+  /* ---------- services ---------- */
+  .services{background:
+    radial-gradient(900px 460px at 85% 0%,rgba(46,196,255,.09),transparent 62%),
+    var(--ink-2);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:1.1rem}
+  .card{
+    position:relative;padding:clamp(1.6rem,2.6vw,2.4rem);border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+    transition:transform .35s,border-color .35s,box-shadow .35s;overflow:hidden;
+  }
+  .card::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(420px 200px at 100% 0%,rgba(46,196,255,.14),transparent 70%);
+    opacity:0;transition:opacity .35s;
+  }
+  .card:hover{transform:translateY(-5px);border-color:rgba(46,196,255,.4);box-shadow:0 22px 50px -28px rgba(46,196,255,.6)}
+  .card:hover::after{opacity:1}
+  .card .ico{
+    width:48px;height:48px;border-radius:12px;display:grid;place-items:center;margin-bottom:1.3rem;
+    background:rgba(46,196,255,.1);border:1px solid rgba(46,196,255,.3);
+  }
+  .card .ico svg{width:24px;height:24px;stroke:var(--cyan);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .card h3{font-size:1.16rem;font-weight:600;margin-bottom:.7rem}
+  .card p{font-size:.95rem;color:#aebdd3}
+  .card .no{
+    position:absolute;right:1.6rem;top:1.2rem;font-family:"Montserrat",sans-serif;font-size:2.6rem;
+    font-weight:800;color:rgba(255,255,255,.05);line-height:1;
+  }
+  @media(max-width:760px){.cards{grid-template-columns:1fr}}
+
+  /* ---------- cases ---------- */
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  figure.shot{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0a111d}
+  figure.shot img{width:100%;height:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .6s ease,filter .6s}
+  figure.shot::before{
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:linear-gradient(180deg,transparent 38%,rgba(6,9,15,.92) 100%);
+  }
+  figure.shot figcaption{
+    position:absolute;left:0;right:0;bottom:0;z-index:3;padding:1.1rem 1.2rem;
+    font-family:"Montserrat",sans-serif;font-size:.78rem;letter-spacing:.06em;color:#dce8f7;
+  }
+  figure.shot figcaption b{display:block;font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin-bottom:.3rem;font-weight:600}
+  figure.shot:hover img{transform:scale(1.05);filter:saturate(1.15)}
+  .shot-wide{margin-top:1rem}
+  .shot-wide img{aspect-ratio:21/9}
+  @media(max-width:900px){.gallery{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.gallery{grid-template-columns:1fr}.shot-wide img{aspect-ratio:16/9}}
+
+  /* ---------- contact ---------- */
+  .contact{
+    background:
+      radial-gradient(760px 380px at 12% 0%,rgba(37,224,192,.1),transparent 60%),
+      radial-gradient(900px 420px at 88% 100%,rgba(46,196,255,.12),transparent 62%),
+      #060910;
+    border-top:1px solid var(--line);
+  }
+  .contact-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+  .cbox{padding:1.6rem 1.5rem;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);min-height:100%}
+  .cbox .ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:rgba(46,196,255,.1);border:1px solid rgba(46,196,255,.28);margin-bottom:1rem}
+  .cbox .ico svg{width:20px;height:20px;stroke:var(--cyan);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cbox h4{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:.55rem}
+  .cbox p,.cbox a{font-size:.95rem;color:#e4ecf8}
+  .cbox a:hover{color:var(--cyan)}
+  .cbox .qr{width:112px;border-radius:8px;background:#fff;padding:5px}
+  .cbox .hint{font-size:.74rem;color:var(--muted);margin-top:.5rem}
+  @media(max-width:980px){.contact-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.contact-grid{grid-template-columns:1fr}}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line);background:var(--ink);padding:2.4rem 0 2.8rem}
+  .foot-inner{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between;color:var(--muted);font-size:.82rem}
+  .foot-inner .icp a{color:#c3d0e4}
+  .foot-inner .icp a:hover{color:var(--cyan)}
+  .foot-brand{font-family:"Montserrat",sans-serif;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#c3d0e4}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<!-- ===== Header / Nav ===== -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">
+        <span class="brand-name">Chongqing FullMap</span>
+        <span class="brand-sub">Information Technology Co., Ltd.</span>
+      </span>
+    </a>
+    <nav aria-label="Main navigation">
+      <ul>
+        <li><a href="#top">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#cases">Cases</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="nav-mail">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      <span>ken@fullmap.cn</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== Hero ===== -->
+<section class="hero" id="top">
+  <div class="wrap hero-inner">
+    <span class="eyebrow">Geospatial Intelligence</span>
+    <h1 style="margin-top:1.2rem">Geospatial Information <em>Technology</em> Provider</h1>
+    <div class="rule"></div>
+    <h2>We Can Build Your Dream</h2>
+    <p class="hero-sub"><strong>Chongqing FullMap Information Technology Co., Ltd.</strong><br>4D Geospatial Information Services Provider</p>
+    <div class="hero-tags">
+      <span>GIS</span><span>3D LiDAR</span><span>Digital Plant</span><span>Smart Site</span>
+    </div>
+  </div>
+  <div class="scroll-hint"><span>Scroll</span><i></i></div>
+</section>
+
+<!-- ===== About ===== -->
+<section class="section" id="about">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">About Us</span>
+      <h2>Engineering geospatial solutions that hold up in the field</h2>
+      <p>What we do, and what we can build for you.</p>
+    </div>
+
+    <div class="about-grid">
+      <div class="about-copy reveal">
+        <h3>Company Profile</h3>
+        <div class="cn">Chongqing FullMap Information Co., Ltd.</div>
+        <p>Our company is made up of PhDs, master's graduates and professional engineers who have spent years in geographic information technology (GIS), 3D LiDAR surveying and industry informatization. With extensive experience in professional software development, we are dedicated to delivering integrated solutions for digital plants, digital engineering and digital forestry — built on geospatial technology, 3D visualization and information technology.</p>
+
+        <div class="stats">
+          <div class="stat"><b>GIS</b><span>Platform development</span></div>
+          <div class="stat"><b>LiDAR</b><span>3D measurement</span></div>
+          <div class="stat"><b>AI</b><span>Unmanned operations</span></div>
+          <div class="stat"><b>5G + BeiDou</b><span>Smart jobsites</span></div>
+        </div>
+      </div>
+
+      <ul class="sol-list reveal">
+        <li><span class="idx">01</span><p>Integrated industry solutions built on geographic information technology (GIS).</p></li>
+        <li><span class="idx">02</span><p>Automated surveying and computation workflows built on 3D LiDAR measurement technology.</p></li>
+        <li><span class="idx">03</span><p>Unmanned, AI-driven plant operation and maintenance solutions.</p></li>
+        <li><span class="idx">04</span><p>Smart construction site solutions built on 5G + BeiDou positioning technology.</p></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Services ===== -->
+<section class="section services" id="services">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Technical Services</span>
+      <h2>What we deliver</h2>
+      <p>Four capabilities, one integrated stack — from data capture to daily operations.</p>
+    </div>
+
+    <div class="cards">
+      <article class="card reveal">
+        <span class="no">01</span>
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="m9 3-6 3v15l6-3 6 3 6-3V3l-6 3-6-3Z"/><path d="M9 3v15M15 6v15"/></svg></div>
+        <h3>Geographic Information Systems (GIS)</h3>
+        <p>Software development and technical services for geospatial applications, with proven solutions that serve GIS needs across a wide range of industries.</p>
+      </article>
+
+      <article class="card reveal">
+        <span class="no">02</span>
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></div>
+        <h3>Smart Power Plant</h3>
+        <p>Real-time material volume monitoring for power plants and automated retrofits of overhead cranes, enabling unattended plant production.</p>
+      </article>
+
+      <article class="card reveal">
+        <span class="no">03</span>
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></div>
+        <h3>3D LiDAR</h3>
+        <p>Hardware and software integrated applications built on 3D LiDAR technology — data acquisition, point-cloud processing and specialized application solutions.</p>
+      </article>
+
+      <article class="card reveal">
+        <span class="no">04</span>
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg></div>
+        <h3>Smart Project</h3>
+        <p>Attendance, positioning and material management for site crews, together with dynamic monitoring of site progress and intelligent unmanned site compaction.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Cases ===== -->
+<section class="section" id="cases">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Successful Projects</span>
+      <h2>Case studies</h2>
+      <p>See our successful project cases — from forest resource management to LiDAR-driven plant operations.</p>
+    </div>
+
+    <div class="gallery">
+      <figure class="shot reveal">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CCUObcOEVoFfThxOZXhcXHQNnNd" alt="Digital forestry GIS management system with forest resource layers and thematic mapping">
+        <figcaption><b>Digital Forestry</b>GIS-based forest resource management and mapping system</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QcBob3OFjoukYxxcWQjcexoMnPg" alt="LiDAR point cloud visualisation of material volume and flow inside a storage silo">
+        <figcaption><b>Smart Power Plant</b>LiDAR analysis of material volume and flow in a silo</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SBRAbIpsUoTEU7xBwQNcyIjtn4Y" alt="Colour-coded 3D LiDAR point cloud scan of an urban building block">
+        <figcaption><b>3D LiDAR</b>High-precision point-cloud scan of an urban block</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BwdibxjUhoVJj1x6zW6crOKbnxd" alt="Point cloud volume measurement of an earthwork stockpile on a construction site">
+        <figcaption><b>Digital Construction Site</b>Stockpile volume measurement from drone and LiDAR data</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Dp4MbTy9roj3D5xK2tZcDDf6nAd" alt="Waste-to-energy plant process diagram from waste input to energy recovery">
+        <figcaption><b>Smart Power Plant</b>Waste-to-energy process overview</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NR7VbuTQqozJEFxlNHjcUinznoe" alt="3D rendering of a green waste-to-energy plant campus">
+        <figcaption><b>Digital Plant</b>3D layout and visualization of a plant campus</figcaption>
+      </figure>
+    </div>
+
+    <figure class="shot shot-wide reveal">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J6mNbsS0woCpEbxruwAcGra2nPh" alt="Real-time LiDAR monitoring dashboard showing stockyard volume">
+      <figcaption><b>Real-Time Monitoring</b>Live LiDAR monitoring of a power plant stockyard</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ===== Contact ===== -->
+<section class="section contact" id="contact">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Contact</span>
+      <h2>Contact us for more information</h2>
+      <p>Tell us about your site, your data, or the workflow you want to automate — we will get back to you.</p>
+    </div>
+
+    <div class="contact-grid">
+      <div class="cbox reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+        <h4>Email</h4>
+        <p><a href="mailto:ken@fullmap.cn">ken@fullmap.cn</a></p>
+      </div>
+      <div class="cbox reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8.1 9.5a16 16 0 0 0 6 6l1.1-1.1a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2Z"/></svg></div>
+        <h4>Call Us</h4>
+        <p><a href="tel:+8613983395453">+(86) 139 8339 5453</a></p>
+      </div>
+      <div class="cbox reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M8.5 3C4.9 3 2 5.5 2 8.6c0 1.8 1 3.3 2.6 4.4l-.6 2 2.2-1.1c.7.2 1.5.3 2.3.3h.6a5 5 0 0 1-.2-1.4c0-3 2.9-5.4 6.4-5.4h.6C15.4 4.9 12.3 3 8.5 3Z"/><path d="M22 12.6c0-2.6-2.5-4.7-5.6-4.7s-5.6 2.1-5.6 4.7 2.5 4.7 5.6 4.7c.7 0 1.3-.1 1.9-.3l1.9 1-.5-1.7c1.4-.9 2.3-2.2 2.3-3.7Z"/></svg></div>
+        <h4>WeChat</h4>
+        <img class="qr" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IWqXb2RbNooj9fxu6sUclbTsn0d" alt="FullMap WeChat QR code">
+        <p class="hint">Scan the code to reach us on WeChat.</p>
+      </div>
+      <div class="cbox reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <h4>Address</h4>
+        <p>8-6, Meijian Building, Times Tianjie, Yuzhong District, Chongqing, China</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer>
+  <div class="wrap foot-inner">
+    <span class="foot-brand">Chongqing FullMap Information Technology Co., Ltd.</span>
+    <span>Copyright &copy; 2009 &ndash; present. All rights reserved.</span>
+    <span class="icp"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">渝ICP备11002276号-1</a></span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el, i) {
+      el.style.transitionDelay = (Math.min(i, 6) * 60) + 'ms';
+      io.observe(el);
+    });
+  })();
+</script>
+</body>
+</html>
