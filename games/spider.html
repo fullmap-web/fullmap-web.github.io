@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#52150e">
+<title>蜘蛛纸牌</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#4a120b;
+  font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+  color:#fff1e6;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+
+/* ---------- 顶栏 ---------- */
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#7b2418,#52150e);border-bottom:1px solid rgba(0,0,0,.45);
+  box-shadow:0 2px 8px rgba(0,0,0,.4);position:relative;z-index:5}
+.brand{font-weight:700;font-size:13px;letter-spacing:2px;color:#ffd9a0;padding-right:4px}
+.stats{display:flex;gap:10px;font-size:12px;color:#f0c6ab;flex-wrap:wrap}
+.stats b{color:#fff;font-variant-numeric:tabular-nums;font-weight:600}
+.sp{flex:1}
+header button{font-family:inherit;font-size:12px;color:#fff1e6;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,220,180,.25);border-radius:6px;padding:5px 9px;cursor:pointer;transition:.12s}
+header button:hover{background:rgba(255,255,255,.22)}
+header button:active{transform:translateY(1px)}
+header button.on{background:linear-gradient(180deg,#f7cd63,#e0a93c);color:#3a2400;border-color:#f7cd63}
+.seg{display:flex;border:1px solid rgba(255,220,180,.25);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;border-right:1px solid rgba(255,220,180,.16)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:linear-gradient(180deg,#f7cd63,#e0a93c);color:#3a2400;font-weight:700}
+
+/* ---------- 牌桌 ---------- */
+main{position:relative;flex:1;overflow:hidden;padding:8px 8px 4px;
+  background:
+    radial-gradient(70% 55% at 50% 6%,rgba(255,206,150,.34),transparent 72%),
+    radial-gradient(135% 105% at 50% 0%,#d05a42 0%,#b03a2b 38%,#88261a 74%,#651a11 100%)}
+main::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(85% 65% at 50% 38%,transparent 42%,rgba(40,4,2,.34) 100%)}
+.cols{display:flex;gap:6px;height:100%;align-items:flex-start;position:relative;z-index:2}
+.col{flex:1 1 0;min-width:0;position:relative;height:100%}
+.col.empty::before{content:'';position:absolute;left:0;top:0;width:100%;height:var(--ch);
+  border-radius:calc(var(--cw) * .11);border:2px dashed rgba(255,214,170,.26);
+  background:rgba(255,220,180,.06)}
+
+/* ---------- 牌 ---------- */
+.card{position:absolute;left:0;width:100%;height:var(--ch);border-radius:calc(var(--cw) * .11);
+  background:linear-gradient(160deg,#fff,#f4f3ef);overflow:hidden;will-change:top;
+  box-shadow:0 1px 2px rgba(0,0,0,.45),0 2px 7px rgba(0,0,0,.18);cursor:pointer;color:#1b1b1b}
+.card.up{border:1px solid #cdcdc6}
+.card .cn{position:absolute;left:7%;top:4%;display:flex;flex-direction:column;align-items:center;line-height:.92}
+.card .cn b{font-size:calc(var(--cw) * .30);font-weight:800;letter-spacing:-.5px}
+.card .cn i{font-style:normal;font-size:calc(var(--cw) * .21);margin-top:calc(var(--cw) * .06)}
+.card .big{position:absolute;right:6%;bottom:4%;font-size:calc(var(--cw) * .56);line-height:1;opacity:.93}
+.card.red{color:#c0272d}
+.card.down{background:#1d5aa0;border:1px solid #0b2a52;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 2px rgba(0,0,0,.45);
+  background-image:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.17) 0 3px,transparent 3px 9px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.12) 0 3px,transparent 3px 9px),
+    linear-gradient(135deg,#2f78c4,#123c6e)}
+.card.down::after{content:'';position:absolute;inset:7%;border:1px solid rgba(255,255,255,.4);
+  border-radius:calc(var(--cw) * .07)}
+.card.sel{box-shadow:0 0 0 2px #ffd45e,0 0 0 4px rgba(255,212,94,.35),0 3px 10px rgba(0,0,0,.5);
+  transform:translateY(-2px);filter:brightness(1.04)}
+.card.hint{animation:hp .5s ease-in-out 4}
+@keyframes hp{0%,100%{box-shadow:0 0 0 0 rgba(120,230,160,0)}50%{box-shadow:0 0 0 3px #7bf0a8,0 0 14px #4cd47f}}
+
+/* ---------- 底栏 ---------- */
+footer{display:flex;align-items:center;gap:10px;padding:6px 12px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg,#3b0d07,#5a180e);
+  border-top:1px solid rgba(0,0,0,.45);height:66px;flex:0 0 auto}
+.done{display:flex;gap:3px;align-items:center}
+.dslot{width:21px;height:30px;border-radius:3px;border:1px dashed rgba(255,220,180,.45);
+  background:rgba(255,220,180,.05)}
+.dcell{width:21px;height:30px;border-radius:3px;background:#fdfdfb;color:#111;display:flex;
+  align-items:center;justify-content:center;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.dcell.red{color:#c62828}
+.stockWrap{display:flex;align-items:center;gap:8px}
+.stock{position:relative;width:30px;height:42px;cursor:pointer}
+.stock::before,.stock::after{content:'';position:absolute;width:30px;height:42px;border-radius:4px;
+  background:linear-gradient(135deg,#2f78c4,#123c6e);border:1px solid #0b2a52;
+  box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.stock::before{left:6px;top:5px;opacity:.55}
+.stock::after{left:3px;top:2px;opacity:.8}
+.stock>i{position:absolute;left:0;top:0;width:30px;height:42px;border-radius:4px;
+  background:linear-gradient(135deg,#2f78c4,#123c6e);border:1px solid #0b2a52;display:block;
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 3px,transparent 3px 8px);z-index:2}
+.stock.dead{opacity:.35;cursor:default}
+.stockTip{font-size:12px;color:#f0c6ab;line-height:1.35}
+.stockTip b{color:#fff}
+.deals{display:flex;gap:2px;margin-top:3px}
+.deals i{width:7px;height:10px;border-radius:1px;background:#2f78c4;border:1px solid #0b2a52;display:block}
+
+/* ---------- 遮罩 / 提示 ---------- */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;
+  z-index:50;backdrop-filter:blur(3px)}
+.mask.hide{display:none}
+.winbox{background:linear-gradient(180deg,#8e2b1c,#5c150d);border:1px solid rgba(255,214,170,.28);
+  border-radius:14px;padding:26px 30px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);max-width:88vw}
+.winbox h2{margin:0 0 10px;font-size:22px;color:#f7d78a}
+.winbox p{margin:0 0 18px;font-size:13px;color:#ffdcc4;line-height:1.8}
+.winbox button{font-family:inherit;font-size:14px;font-weight:700;padding:10px 22px;border:0;border-radius:9px;
+  background:linear-gradient(180deg,#f7cd63,#e0a93c);color:#3a2400;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,10px);background:rgba(56,10,6,.96);
+  color:#fff3e8;border:1px solid rgba(255,220,180,.24);padding:8px 14px;border-radius:20px;font-size:12.5px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:82vw;text-align:center;line-height:1.5}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:520px){
+  header{padding:5px 6px;gap:5px}
+  .brand{font-size:12px;letter-spacing:1px}
+  .stats{gap:7px;font-size:11px}
+  header button{padding:4px 7px;font-size:11px}
+  footer{min-height:56px;padding:5px 6px}
+  .dslot,.dcell{width:17px;height:24px}
+  .dcell{font-size:12px}
+  .stock,.stock>i{width:24px;height:34px}
+  .stock::before,.stock::after{width:24px;height:34px}
+}
+
+/* ---------- 启动封面 ---------- */
+.start{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;padding:28px;text-align:center;
+  background:radial-gradient(130% 90% at 50% -10%,#d2513d 0%,#ab2c1f 42%,#7c1712 100%)}
+.start h1{margin:0;font-size:30px;letter-spacing:6px;color:#fff3e2;font-weight:900;text-shadow:0 2px 6px rgba(60,15,8,.45)}
+.start h2{margin:0;font-size:13px;letter-spacing:3px;color:#f2d9a8;font-weight:600}
+.start .deck{display:flex;gap:8px;align-items:flex-end;margin:6px 0 2px}
+.start .mini{width:30px;height:86px;border-radius:6px;background:linear-gradient(160deg,#fdf3dc,#efd9a8);
+  border:1px solid rgba(168,130,46,.5);box-shadow:0 4px 10px rgba(60,15,8,.25);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0;
+  font-size:15px;color:#2a231b}
+.start .mini b{font-size:15px;font-weight:800}
+.start .mini.red{color:#c0272d}
+.start .orn{position:absolute;top:12%;left:50%;transform:translateX(-50%) rotate(-7deg);width:74px;height:108px;
+  border-radius:6px;background:linear-gradient(160deg,#fdf3dc,#efd9a8);border:1px solid rgba(168,130,46,.5);
+  box-shadow:0 6px 16px rgba(60,15,8,.3);display:flex;align-items:center;justify-content:center;
+  font-size:46px;font-weight:900;color:#b02a20;opacity:.9;pointer-events:none}
+.start p{margin:0;font-size:12px;color:#f3e3c8;line-height:1.8;max-width:310px}
+.start .btn{flex:none;padding:12px 34px;margin-top:6px;border:none;border-radius:10px;font-family:inherit;font-size:14px;
+  font-weight:700;letter-spacing:1px;cursor:pointer;background:linear-gradient(180deg,#b83127,#96231b);
+  color:#fff8ee;box-shadow:0 3px 10px rgba(150,35,27,.28)}
+.start .qr-box{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.start .qr{width:96px;height:96px;object-fit:contain;background:#fff;padding:6px;border-radius:10px;
+  border:1px solid rgba(168,130,46,.5);box-shadow:0 3px 10px rgba(40,15,5,.3)}
+.start .qr-cap{font-size:10px;letter-spacing:.6px;color:#f7e2b6;background:rgba(122,24,17,.6);
+  border:1px solid rgba(214,150,45,.5);padding:3px 10px;border-radius:999px;box-shadow:0 2px 6px rgba(40,15,5,.25)}
+@media (max-width:520px){.start h1{font-size:26px;letter-spacing:4px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">蜘蛛纸牌</div>
+    <div class="stats">
+      <span>分数 <b id="sc">500</b></span>
+      <span>步数 <b id="mv">0</b></span>
+      <span>时间 <b id="tm">00:00</b></span>
+      <span>已完成 <b id="dn">0</b>/8</span>
+    </div>
+    <div class="sp"></div>
+    <div class="seg" id="diff">
+      <button data-s="1">单色</button>
+      <button data-s="2">双色</button>
+      <button data-s="4">四色</button>
+    </div>
+    <button id="btnNew">新局</button>
+    <button id="btnUndo">撤销</button>
+    <button id="btnHint">提示</button>
+    <button id="btnSnd">音效</button>
+  </header>
+
+  <main id="table">
+    <div class="cols" id="cols"></div>
+  </main>
+
+  <footer>
+    <div class="done" id="done"></div>
+    <div class="sp"></div>
+    <div class="stockWrap">
+      <div class="stockTip">
+        <div>发牌 <b id="left">5</b> 次</div>
+        <div class="deals" id="deals"></div>
+      </div>
+      <div class="stock" id="stock"><i></i></div>
+    </div>
+  </footer>
+</div>
+
+<div class="start" id="start">
+  <div class="orn" aria-hidden="true">♠</div>
+  <h1>蜘蛛纸牌</h1>
+  <h2>经典纸牌玩法</h2>
+  <div class="deck">
+    <span class="mini">♠<b>A</b></span>
+    <span class="mini red">♥<b>K</b></span>
+    <span class="mini red">♦<b>Q</b></span>
+    <span class="mini">♣<b>J</b></span>
+    <span class="mini">♠<b>10</b></span>
+  </div>
+  <p>把牌按 K 到 A 同花色排成顺子，<br>整组收回，收齐 8 组即获胜。</p>
+  <button class="btn" id="startBtn">开 局</button>
+  <div class="qr-box">
+    <img class="qr" alt="二维码" src="qrcode.png">
+    <span class="qr-cap">打赏作者 · 扫码支持</span>
+  </div>
+</div>
+
+<div class="mask hide" id="win">
+  <div class="winbox">
+    <h2>全部收完了！</h2>
+    <p id="winInfo"></p>
+    <button id="btnAgain">再来一局</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ================= 游戏内核（与界面无关） ================= */
+// ==CORE-START==
+const SUIT_CH = ['♠','♥','♦','♣'];
+const RANK_CH = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+function makeDeck(suitCount){
+  const suits = suitCount === 1 ? [0] : (suitCount === 2 ? [0,1] : [0,1,2,3]);
+  const sets = 8 / suits.length;
+  const deck = [];
+  let id = 0;
+  for (const s of suits){
+    for (let k = 0; k < sets; k++){
+      for (let r = 1; r <= 13; r++) deck.push({ id: id++, s: s, r: r, up: false });
+    }
+  }
+  return deck;
+}
+
+function shuffle(arr, rng){
+  const rand = rng || Math.random;
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function newGame(suitCount, rng){
+  const deck = shuffle(makeDeck(suitCount), rng);
+  const cols = [];
+  for (let c = 0; c < 10; c++) cols.push([]);
+  let i = 0;
+  for (let c = 0; c < 10; c++){
+    const n = c < 4 ? 6 : 5;
+    for (let j = 0; j < n; j++){
+      const card = deck[i++];
+      card.up = (j === n - 1);
+      cols[c].push(card);
+    }
+  }
+  return {
+    suits: suitCount, cols: cols, stock: deck.slice(i), done: [],
+    completed: 0, score: 500, moves: 0, elapsed: 0
+  };
+}
+
+function cloneCards(cards){
+  return cards.map(function(c){ return { id:c.id, s:c.s, r:c.r, up:c.up }; });
+}
+
+function snap(state){
+  return {
+    suits: state.suits,
+    cols: state.cols.map(cloneCards),
+    stock: cloneCards(state.stock),
+    done: state.done.slice(),
+    completed: state.completed,
+    score: state.score,
+    moves: state.moves,
+    elapsed: state.elapsed
+  };
+}
+
+/* 末尾连续同花色顺子长度 */
+function runLen(col){
+  let n = 1;
+  for (let i = col.length - 1; i > 0; i--){
+    const a = col[i - 1], b = col[i];
+    if (a.up && b.up && a.s === b.s && a.r === b.r + 1) n++; else break;
+  }
+  return n;
+}
+
+function canPlaceOn(card, col){
+  if (!col.length) return true;
+  const t = col[col.length - 1];
+  return !!t.up && t.r === card.r + 1;
+}
+
+function collectRuns(state){
+  let got = 0;
+  for (let c = 0; c < 10; c++){
+    const col = state.cols[c];
+    if (col.length < 13) continue;
+    const start = col.length - 13;
+    let ok = true;
+    for (let i = 0; i < 13; i++){
+      const card = col[start + i];
+      if (!card.up || card.s !== col[start].s || card.r !== 13 - i){ ok = false; break; }
+    }
+    if (!ok) continue;
+    const suit = col[start].s;
+    col.splice(start, 13);
+    if (col.length) col[col.length - 1].up = true;
+    state.done.push(suit);
+    state.completed++;
+    state.score += 100;
+    got++;
+  }
+  return got;
+}
+
+function moveCards(state, from, idx, to){
+  if (from === to) return { ok:false, why:'same' };
+  const src = state.cols[from], dst = state.cols[to];
+  if (!src || !dst) return { ok:false, why:'badcol' };
+  if (idx < 0 || idx >= src.length) return { ok:false, why:'badidx' };
+  if (!src[idx].up) return { ok:false, why:'down' };
+  const need = src.length - idx;
+  if (runLen(src) < need) return { ok:false, why:'notrun' };
+  if (!canPlaceOn(src[idx], dst)) return { ok:false, why:'target' };
+  const moving = src.splice(idx, need);
+  for (let i = 0; i < moving.length; i++) dst.push(moving[i]);
+  if (src.length) src[src.length - 1].up = true;
+  state.moves++;
+  state.score = Math.max(0, state.score - 1);
+  const got = collectRuns(state);
+  return { ok:true, collected: got };
+}
+
+function dealRow(state){
+  if (!state.stock.length) return { ok:false, why:'empty' };
+  if (state.stock.length < 10) return { ok:false, why:'short' };
+  const row = state.stock.splice(state.stock.length - 10, 10);
+  for (let c = 0; c < 10; c++){ row[c].up = true; state.cols[c].push(row[c]); }
+  state.moves++;
+  const got = collectRuns(state);
+  return { ok:true, collected: got };
+}
+
+function isWon(state){ return state.completed >= 8; }
+
+function countCards(state){
+  let n = state.stock.length + state.done.length * 13;
+  for (let c = 0; c < 10; c++) n += state.cols[c].length;
+  return n;
+}
+
+function findHint(state){
+  let best = null, bestScore = -1;
+  for (let f = 0; f < 10; f++){
+    const src = state.cols[f];
+    if (!src.length) continue;
+    const first = src.length - runLen(src);
+    for (let idx = first; idx < src.length; idx++){
+      if (!src[idx].up) continue;
+      for (let t = 0; t < 10; t++){
+        if (t === f) continue;
+        const dst = state.cols[t];
+        if (!canPlaceOn(src[idx], dst)) continue;
+        let sc = 1;
+        if (dst.length) sc += 3; else sc -= 1;
+        if (idx > 0 && !src[idx - 1].up) sc += 4;
+        if (idx === 0) sc += 2;
+        if (dst.length && dst[dst.length - 1].s === src[idx].s) sc += 3;
+        if (sc > bestScore){ bestScore = sc; best = { from:f, idx:idx, to:t }; }
+      }
+    }
+  }
+  return best;
+}
+// ==CORE-END==
+
+/* ================= 界面 ================= */
+(function(){
+  const $ = function(id){ return document.getElementById(id); };
+  const STORE = 'spider_save_v2';
+  const END = 'spider_end_v2';
+
+  let state = null;
+  let history = [];
+  let selected = null;
+  let timer = null;
+  let ended = false;
+
+  /* ---------- 音效（WebAudio 现场合成，零外部文件） ---------- */
+  let actx = null;
+  let sndOn = (function(){ try { return localStorage.getItem('spider_snd') !== '0'; } catch(e){ return true; } })();
+
+  function ac(){
+    try{
+      if (!actx){
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        actx = new C();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }catch(e){ return null; }
+  }
+
+  function blip(freq, dur, vol, type, when){
+    const c = ac(); if (!c || !sndOn) return;
+    const t0 = c.currentTime + (when || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+
+  function swish(dur, vol, freq, when){
+    const c = ac(); if (!c || !sndOn) return;
+    const n = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++){
+      const k = 1 - i / n;
+      d[i] = (Math.random() * 2 - 1) * k * k;
+    }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = freq || 1800; bp.Q.value = 0.8;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.start(c.currentTime + (when || 0));
+  }
+
+  function sfx(name){
+    if (!sndOn) return;
+    try{
+      if (name === 'pick'){
+        swish(0.045, 0.16, 3000); blip(820, 0.04, 0.04, 'triangle');
+      } else if (name === 'place'){
+        swish(0.07, 0.22, 1300); blip(150, 0.10, 0.10, 'sine');
+      } else if (name === 'flip'){
+        swish(0.05, 0.14, 3400); blip(1200, 0.03, 0.03, 'triangle');
+      } else if (name === 'deal'){
+        for (let i = 0; i < 10; i++) swish(0.06, 0.15, 1400 + i * 130, i * 0.035);
+      } else if (name === 'collect'){
+        [523, 659, 784, 1047].forEach(function(f, i){ blip(f, 0.20, 0.09, 'triangle', i * 0.07); });
+      } else if (name === 'win'){
+        [523, 659, 784, 1047, 1319, 1568].forEach(function(f, i){ blip(f, 0.34, 0.10, 'triangle', i * 0.115); });
+        swish(0.32, 0.09, 900);
+      } else if (name === 'bad'){
+        blip(112, 0.12, 0.09, 'sawtooth');
+      } else if (name === 'tap'){
+        blip(560, 0.04, 0.045, 'square');
+      }
+    }catch(e){}
+  }
+
+  function syncSnd(){
+    const b = $('btnSnd');
+    if (!b) return;
+    b.textContent = sndOn ? '音效' : '静音';
+    b.classList.toggle('on', sndOn);
+    b.style.fontWeight = sndOn ? '700' : '';
+  }
+
+  /* ---------- 存档 ---------- */
+  function save(){
+    try{
+      localStorage.setItem(STORE, JSON.stringify(state));
+    }catch(e){}
+  }
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORE);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.cols || s.cols.length !== 10 || !s.stock) return null;
+      if (countCards(s) + 0 !== 104) return null;
+      return s;
+    }catch(e){ return null; }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function cardEl(card){
+    const el = document.createElement('div');
+    el.className = 'card ' + (card.up ? 'up' : 'down') + ((card.s === 1 || card.s === 2) ? ' red' : '');
+    if (card.up){
+      el.innerHTML = '<span class="cn"><b>' + RANK_CH[card.r] + '</b><i>' + SUIT_CH[card.s] + '</i></span>' +
+                     '<span class="big">' + SUIT_CH[card.s] + '</span>';
+    }
+    return el;
+  }
+
+  function render(){
+    const cols = $('cols');
+    const table = $('table');
+    cols.innerHTML = '';
+    for (let c = 0; c < 10; c++){
+      const d = document.createElement('div');
+      d.className = 'col';
+      d.dataset.col = c;
+      cols.appendChild(d);
+    }
+    const cw = cols.firstChild.clientWidth || 40;
+    const ch = Math.round(cw * 1.42);
+    document.documentElement.style.setProperty('--cw', cw + 'px');
+    document.documentElement.style.setProperty('--ch', ch + 'px');
+    const availH = table.clientHeight - 8 - ch;
+
+    for (let c = 0; c < 10; c++){
+      const col = state.cols[c];
+      const colEl = cols.children[c];
+      if (!col.length){ colEl.classList.add('empty'); continue; }
+      let dg = Math.max(4, Math.round(cw * 0.13));
+      let ug = Math.max(9, Math.round(cw * 0.29));
+      let total = 0;
+      for (let i = 0; i < col.length - 1; i++) total += col[i].up ? ug : dg;
+      if (total > availH && total > 0){
+        const k = availH / total;
+        dg = Math.max(3, Math.floor(dg * k));
+        ug = Math.max(7, Math.floor(ug * k));
+      }
+      let y = 0;
+      for (let i = 0; i < col.length; i++){
+        const card = col[i];
+        const el = cardEl(card);
+        el.style.top = y + 'px';
+        el.dataset.col = c;
+        el.dataset.idx = i;
+        if (selected && selected.col === c && i >= selected.idx) el.classList.add('sel');
+        colEl.appendChild(el);
+        if (i < col.length - 1) y += card.up ? ug : dg;
+      }
+    }
+    renderFooter();
+    updateStats();
+  }
+
+  function renderFooter(){
+    const done = $('done');
+    done.innerHTML = '';
+    for (let i = 0; i < 8; i++){
+      const s = state.done[i];
+      if (s === undefined){
+        const d = document.createElement('div');
+        d.className = 'dslot';
+        done.appendChild(d);
+      } else {
+        const d = document.createElement('div');
+        d.className = 'dcell' + ((s === 1 || s === 2) ? ' red' : '');
+        d.textContent = SUIT_CH[s];
+        done.appendChild(d);
+      }
+    }
+    const deals = Math.floor(state.stock.length / 10);
+    $('left').textContent = deals;
+    const dl = $('deals');
+    dl.innerHTML = '';
+    for (let i = 0; i < deals; i++){
+      const i2 = document.createElement('i');
+      dl.appendChild(i2);
+    }
+    $('stock').classList.toggle('dead', deals === 0);
+  }
+
+  function updateStats(){
+    $('sc').textContent = state.score;
+    $('mv').textContent = state.moves;
+    $('dn').textContent = state.completed;
+    $('tm').textContent = fmtTime(state.elapsed);
+  }
+
+  function fmtTime(s){
+    const m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  let toastT = null;
+  function toast(msg, ms){
+    if (!msg) return;
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('on'); }, ms || 1900);
+  }
+
+  /* ---------- 交互 ---------- */
+  function selectAt(c, idx){
+    const col = state.cols[c];
+    const need = col.length - idx;
+    if (runLen(col) < need){
+      toast('只能移动同花色的连续顺子；单张请点最上面那张');
+      sfx('bad');
+      return;
+    }
+    selected = { col:c, idx:idx };
+    sfx('pick');
+    render();
+  }
+
+  function tryMove(from, idx, to){
+    if (ended) return;
+    const before = snap(state);
+    const res = moveCards(state, from, idx, to);
+    if (!res.ok){
+      if (res.why === 'target') toast('只能放到点数大 1 的牌上，或空列');
+      else if (res.why === 'notrun') toast('只能移动同花色的连续顺子');
+      else if (res.why === 'down') toast('这张牌还没翻开');
+      sfx('bad');
+      shake();
+      return;
+    }
+    history.push(before);
+    selected = null;
+    save();
+    render();
+    sfx('place');
+    if (res.collected){
+      toast(res.collected > 1 ? ('收走 ' + res.collected + ' 组！') : '收走一组！');
+      setTimeout(function(){ sfx('collect'); }, 130);
+    }
+    checkWin();
+  }
+
+  function shake(){
+    const t = $('table');
+    t.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],
+      {duration:180});
+  }
+
+  function checkWin(){
+    if (!isWon(state) || ended) return;
+    ended = true;
+    clearInterval(timer);
+    sfx('win');
+    try{ localStorage.removeItem(STORE); }catch(e){}
+    $('winInfo').innerHTML = '用时 ' + fmtTime(state.elapsed) + '，共 ' + state.moves + ' 步，得分 ' + state.score + '。';
+    $('win').classList.remove('hide');
+  }
+
+  /* ---------- 按钮 ---------- */
+  function startNew(suitCount){
+    if (!state) return;
+    if (!ended && state && state.moves > 0){
+      if (!confirm('放弃当前这局，重新发牌？')) return;
+    }
+    state = newGame(suitCount || state.suits || 1);
+    history = [];
+    selected = null;
+    ended = false;
+    $('win').classList.add('hide');
+    save();
+    render();
+    startTimer();
+    syncDiff();
+    sfx('deal');
+  }
+
+  function startTimer(){
+    clearInterval(timer);
+    timer = setInterval(function(){
+      if (ended) return;
+      state.elapsed++;
+      $('tm').textContent = fmtTime(state.elapsed);
+      if (state.elapsed % 5 === 0) save();
+    }, 1000);
+  }
+
+  function syncDiff(){
+    const bs = $('diff').querySelectorAll('button');
+    for (let i = 0; i < bs.length; i++){
+      bs[i].classList.toggle('on', +bs[i].dataset.s === state.suits);
+    }
+  }
+
+  function doDeal(){
+    if (ended) return;
+    const before = snap(state);
+    const res = dealRow(state);
+    if (!res.ok){
+      toast(res.why === 'empty' ? '没有可发的牌了' : '剩余牌不足，发不出一排');
+      return;
+    }
+    history.push(before);
+    selected = null;
+    save();
+    render();
+    sfx('deal');
+    if (res.collected){
+      toast('收走一组！');
+      setTimeout(function(){ sfx('collect'); }, 160);
+    }
+    checkWin();
+  }
+
+  function doUndo(){
+    if (ended) return;
+    if (!history.length){ toast('没有可撤销的步数'); return; }
+    state = history.pop();
+    selected = null;
+    save();
+    render();
+    sfx('flip');
+  }
+
+  function doHint(){
+    if (ended) return;
+    const h = findHint(state);
+    if (!h){ toast('这一手没有可走的牌，点右下角发牌'); sfx('bad'); return; }
+    selected = null;
+    render();
+    sfx('tap');
+    const colEls = $('cols').children;
+    const fromEl = colEls[h.from];
+    const toEl = colEls[h.to];
+    const cards = fromEl.querySelectorAll('.card');
+    for (let i = 0; i < cards.length; i++){
+      if (+cards[i].dataset.idx >= h.idx) cards[i].classList.add('hint');
+    }
+    const tc = toEl.querySelectorAll('.card');
+    if (tc.length) tc[tc.length - 1].classList.add('hint');
+    setTimeout(function(){
+      const hs = document.querySelectorAll('.card.hint');
+      for (let i = 0; i < hs.length; i++) hs[i].classList.remove('hint');
+    }, 2100);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $('cols').addEventListener('click', function(e){
+    if (ended) return;
+    const colEl = e.target.closest('.col');
+    if (!colEl) return;
+    const c = +colEl.dataset.col;
+    const cardEl = e.target.closest('.card');
+    if (cardEl && cardEl.classList.contains('down')) return;
+
+    if (cardEl){
+      const idx = +cardEl.dataset.idx;
+      if (selected && selected.col !== c){ tryMove(selected.col, selected.idx, c); return; }
+      if (selected && selected.col === c && selected.idx === idx){ selected = null; render(); return; }
+      selectAt(c, idx);
+      return;
+    }
+    if (selected){
+      if (selected.col === c){ selected = null; render(); return; }
+      tryMove(selected.col, selected.idx, c);
+      return;
+    }
+    if (!state.cols[c].length) toast('空列可以放任意一张牌或一组顺子');
+  });
+
+  $('stock').addEventListener('click', doDeal);
+  $('btnNew').addEventListener('click', function(){ startNew(state.suits); });
+  $('btnUndo').addEventListener('click', doUndo);
+  $('btnHint').addEventListener('click', doHint);
+  $('btnAgain').addEventListener('click', function(){ startNew(state.suits); });
+
+  $('btnSnd').addEventListener('click', function(){
+    sndOn = !sndOn;
+    try{ localStorage.setItem('spider_snd', sndOn ? '1' : '0'); }catch(e){}
+    syncSnd();
+    if (sndOn) sfx('tap');
+  });
+
+  document.addEventListener('pointerdown', function(){
+    const c = ac();
+    if (c && c.state === 'suspended') c.resume();
+  }, {once: true});
+
+  $('diff').addEventListener('click', function(e){
+    const b = e.target.closest('button');
+    if (!b) return;
+    const s = +b.dataset.s;
+    if (s === state.suits){ syncDiff(); return; }
+    if (state.moves > 0 && !ended){
+      if (!confirm('换成「' + (s === 1 ? '单色' : s === 2 ? '双色' : '四色') + '」会重新发牌，继续？')) return;
+    }
+    startNew(s);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (!state) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); doUndo(); return; }
+    if (e.key === 'n' || e.key === 'N') startNew(state.suits);
+    if (e.key === 'h' || e.key === 'H') doHint();
+    if (e.key === 'Escape'){ selected = null; render(); }
+  });
+
+  let rz = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(rz);
+    rz = setTimeout(function(){ if (state) render(); }, 120);
+  });
+
+  /* ---------- 启动 ---------- */
+  function beginGame(){
+    state = load();
+    const firstTime = !state;
+    if (!state){
+      state = newGame(1);
+      save();
+    }
+    history = [];
+    render();
+    startTimer();
+    syncDiff();
+    syncSnd();
+    if (isWon(state)){
+      ended = true;
+      $('win').classList.add('hide');
+    }
+    if (firstTime){
+      setTimeout(function(){ toast('点亮起的牌选中，再点目标列落下；右下角蓝牌堆发牌', 4200); }, 400);
+    }
+  }
+  $('startBtn').addEventListener('click', function(){
+    $('start').style.display = 'none';
+    beginGame();
+  });
+})();
+</script>
+</body>
+</html>
