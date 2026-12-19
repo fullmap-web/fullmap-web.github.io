@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#52150e">
+<title>金字塔纸牌</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#4a120b;
+  font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+  color:#fff1e6;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+
+/* ---------- 顶栏 ---------- */
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#7b2418,#52150e);border-bottom:1px solid rgba(0,0,0,.45);
+  box-shadow:0 2px 8px rgba(0,0,0,.4);position:relative;z-index:5}
+.brand{font-weight:700;font-size:13px;letter-spacing:2px;color:#ffd9a0;padding-right:4px}
+.stats{display:flex;gap:10px;font-size:12px;color:#f0c6ab;flex-wrap:wrap}
+.stats b{color:#fff;font-variant-numeric:tabular-nums;font-weight:600}
+.sp{flex:1}
+header button{font-family:inherit;font-size:12px;color:#fff1e6;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,220,180,.25);border-radius:6px;padding:5px 9px;cursor:pointer;transition:.12s}
+header button:hover{background:rgba(255,255,255,.22)}
+header button:active{transform:translateY(1px)}
+header button.on{background:linear-gradient(180deg,#f7cd63,#e0a93c);color:#3a2400;border-color:#f7cd63}
+
+/* ---------- 牌桌 ---------- */
+main{position:relative;flex:1;overflow:hidden;display:flex;flex-direction:column;
+  background:
+    radial-gradient(70% 55% at 50% 6%,rgba(255,206,150,.34),transparent 72%),
+    radial-gradient(135% 105% at 50% 0%,#d05a42 0%,#b03a2b 38%,#88261a 74%,#651a11 100%)}
+main::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(85% 65% at 50% 38%,transparent 42%,rgba(40,4,2,.34) 100%)}
+
+#pyramid{position:relative;flex:1;z-index:2}
+.slot{position:absolute;border-radius:calc(var(--cw) * .11);
+  border:2px dashed rgba(255,214,170,.26);background:rgba(255,220,180,.06)}
+
+/* 底部牌堆区 */
+#bottom{display:flex;align-items:center;justify-content:center;gap:26px;
+  padding:6px 12px calc(12px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.pile{position:relative;width:var(--cw);height:var(--ch);cursor:pointer}
+.pile .ph{position:absolute;inset:0;border-radius:calc(var(--cw) * .11);
+  border:2px dashed rgba(255,214,170,.26);background:rgba(255,220,180,.06);
+  display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw) * .4);
+  color:rgba(255,214,170,.3)}
+.pile.stock::before,.pile.stock::after{content:'';position:absolute;width:var(--cw);height:var(--ch);
+  border-radius:calc(var(--cw) * .11);background:linear-gradient(135deg,#2f78c4,#123c6e);
+  border:1px solid #0b2a52;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.pile.stock::before{left:5px;top:5px;opacity:.5}
+.pile.stock::after{left:2px;top:2px;opacity:.8}
+.pile.stock.dead{cursor:default;opacity:.5}
+.pileLabel{position:absolute;left:50%;transform:translateX(-50%);bottom:-18px;font-size:11px;
+  color:#f0c6ab;white-space:nowrap}
+
+/* ---------- 牌 ---------- */
+.card{position:absolute;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw) * .11);
+  background:linear-gradient(160deg,#fff,#f4f3ef);border:1px solid #cdcdc6;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.45),0 2px 7px rgba(0,0,0,.18);cursor:pointer;color:#1b1b1b}
+.card.locked{cursor:default;filter:brightness(.72) saturate(.85)}
+.card .cn{position:absolute;left:7%;top:4%;display:flex;flex-direction:column;align-items:center;line-height:.92}
+.card .cn b{font-size:calc(var(--cw) * .30);font-weight:800;letter-spacing:-.5px}
+.card .cn i{font-style:normal;font-size:calc(var(--cw) * .21);margin-top:calc(var(--cw) * .06)}
+.card .big{position:absolute;right:6%;bottom:4%;font-size:calc(var(--cw) * .56);line-height:1;opacity:.93}
+.card.red{color:#c0272d}
+.card.sel{box-shadow:0 0 0 2px #ffd45e,0 0 0 4px rgba(255,212,94,.35),0 3px 10px rgba(0,0,0,.5);
+  transform:translateY(-2px);filter:brightness(1.04)}
+.card.hint{animation:hp .5s ease-in-out 4}
+@keyframes hp{0%,100%{box-shadow:0 0 0 0 rgba(120,230,160,0)}50%{box-shadow:0 0 0 3px #7bf0a8,0 0 14px #4cd47f}}
+
+/* ---------- 遮罩 / 提示 ---------- */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;
+  z-index:50;backdrop-filter:blur(3px)}
+.mask.hide{display:none}
+.winbox{background:linear-gradient(180deg,#8e2b1c,#5c150d);border:1px solid rgba(255,214,170,.28);
+  border-radius:14px;padding:26px 30px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);max-width:88vw}
+.winbox h2{margin:0 0 10px;font-size:22px;color:#f7d78a}
+.winbox p{margin:0 0 18px;font-size:13px;color:#ffdcc4;line-height:1.8}
+.winbox button{font-family:inherit;font-size:14px;font-weight:700;padding:10px 22px;border:0;border-radius:9px;
+  background:linear-gradient(180deg,#f7cd63,#e0a93c);color:#3a2400;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);background:rgba(56,10,6,.96);
+  color:#fff3e8;border:1px solid rgba(255,220,180,.24);padding:8px 14px;border-radius:20px;font-size:12.5px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:82vw;text-align:center;line-height:1.5}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:520px){
+  header{padding:5px 6px;gap:5px}
+  .brand{font-size:12px;letter-spacing:1px}
+  .stats{gap:7px;font-size:11px}
+  header button{padding:4px 7px;font-size:11px}
+  #bottom{gap:18px}
+}
+
+/* ---------- 启动封面 ---------- */
+.start{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;padding:28px;text-align:center;
+  background:radial-gradient(130% 90% at 50% -10%,#d2513d 0%,#ab2c1f 42%,#7c1712 100%)}
+.start h1{margin:0;font-size:30px;letter-spacing:6px;color:#fff3e2;font-weight:900;text-shadow:0 2px 6px rgba(60,15,8,.45)}
+.start h2{margin:0;font-size:13px;letter-spacing:3px;color:#f2d9a8;font-weight:600}
+.start .deck{display:flex;gap:8px;align-items:flex-end;margin:6px 0 2px}
+.start .mini{width:30px;height:86px;border-radius:6px;background:linear-gradient(160deg,#fdf3dc,#efd9a8);
+  border:1px solid rgba(168,130,46,.5);box-shadow:0 4px 10px rgba(60,15,8,.25);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0;
+  font-size:15px;color:#2a231b}
+.start .mini b{font-size:15px;font-weight:800}
+.start .mini.red{color:#c0272d}
+.start .orn{position:absolute;top:12%;left:50%;transform:translateX(-50%) rotate(-7deg);width:74px;height:108px;
+  border-radius:6px;background:linear-gradient(160deg,#fdf3dc,#efd9a8);border:1px solid rgba(168,130,46,.5);
+  box-shadow:0 6px 16px rgba(60,15,8,.3);display:flex;align-items:center;justify-content:center;
+  font-size:46px;font-weight:900;color:#b02a20;opacity:.9;pointer-events:none}
+.start p{margin:0;font-size:12px;color:#f3e3c8;line-height:1.8;max-width:310px}
+.start .btn{flex:none;padding:12px 34px;margin-top:6px;border:none;border-radius:10px;font-family:inherit;font-size:14px;
+  font-weight:700;letter-spacing:1px;cursor:pointer;background:linear-gradient(180deg,#b83127,#96231b);
+  color:#fff8ee;box-shadow:0 3px 10px rgba(150,35,27,.28)}
+.start .qr-box{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.start .qr{width:96px;height:96px;object-fit:contain;background:#fff;padding:6px;border-radius:10px;
+  border:1px solid rgba(168,130,46,.5);box-shadow:0 3px 10px rgba(40,15,5,.3)}
+.start .qr-cap{font-size:10px;letter-spacing:.6px;color:#f7e2b6;background:rgba(122,24,17,.6);
+  border:1px solid rgba(214,150,45,.5);padding:3px 10px;border-radius:999px;box-shadow:0 2px 6px rgba(40,15,5,.25)}
+@media (max-width:520px){.start h1{font-size:26px;letter-spacing:4px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">金字塔纸牌</div>
+    <div class="stats">
+      <span>分数 <b id="sc">0</b></span>
+      <span>步数 <b id="mv">0</b></span>
+      <span>时间 <b id="tm">00:00</b></span>
+      <span>已消 <b id="dn">0</b>/28</span>
+    </div>
+    <div class="sp"></div>
+    <button id="btnNew">新局</button>
+    <button id="btnUndo">撤销</button>
+    <button id="btnHint">提示</button>
+    <button id="btnSnd">音效</button>
+  </header>
+
+  <main id="table">
+    <div id="pyramid"></div>
+    <div id="bottom">
+      <div class="pile" id="waste"><div class="ph">废</div><span class="pileLabel">弃牌堆</span></div>
+      <div class="pile stock" id="stock"><span class="pileLabel">牌堆</span></div>
+    </div>
+  </main>
+</div>
+
+<div class="start" id="start">
+  <div class="orn" aria-hidden="true">♠</div>
+  <h1>金字塔纸牌</h1>
+  <h2>经典配对消除</h2>
+  <div class="deck">
+    <span class="mini red">♥<b>K</b></span>
+    <span class="mini">♠<b>Q</b></span>
+    <span class="mini red">♦<b>J</b></span>
+    <span class="mini">♣<b>10</b></span>
+    <span class="mini red">♥<b>9</b></span>
+  </div>
+  <p>两张牌点数相加等于 13 即可配对消除，<br>K 可单独消除；消完金字塔即获胜。</p>
+  <button class="btn" id="startBtn">开 局</button>
+  <div class="qr-box">
+    <img class="qr" alt="二维码" src="qrcode.png">
+    <span class="qr-cap">打赏作者 · 扫码支持</span>
+  </div>
+</div>
+
+<div class="mask hide" id="win">
+  <div class="winbox">
+    <h2>金字塔清空了！</h2>
+    <p id="winInfo"></p>
+    <button id="btnAgain">再来一局</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ================= 游戏内核（与界面无关） ================= */
+const SUIT_CH = ['♠','♥','♦','♣'];
+const RANK_CH = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const isRed = s => s === 1 || s === 2;
+const ROWS = 7;
+
+function makeDeck(){
+  const deck = [];
+  let id = 0;
+  for (let s = 0; s < 4; s++){
+    for (let r = 1; r <= 13; r++) deck.push({ id: id++, s: s, r: r });
+  }
+  return deck;
+}
+
+function shuffle(arr, rng){
+  const rand = rng || Math.random;
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function newGame(rng){
+  const deck = shuffle(makeDeck(), rng);
+  const pyramid = [];
+  let i = 0;
+  for (let r = 0; r < ROWS; r++){
+    const row = [];
+    for (let c = 0; c <= r; c++) row.push(deck[i++]);
+    pyramid.push(row);
+  }
+  return {
+    pyramid: pyramid,
+    waste: [],
+    stock: deck.slice(i),
+    moves: 0, elapsed: 0, score: 0, cleared: 0
+  };
+}
+
+function cloneCard(c){ return c ? { id:c.id, s:c.s, r:c.r } : null; }
+
+function snap(state){
+  return {
+    pyramid: state.pyramid.map(row => row.map(cloneCard)),
+    waste: state.waste.map(cloneCard),
+    stock: state.stock.map(cloneCard),
+    moves: state.moves, elapsed: state.elapsed, score: state.score, cleared: state.cleared
+  };
+}
+
+/* 金字塔某张牌是否未被压住 */
+function isFree(pyramid, r, c){
+  const below = [pyramid[r + 1] && pyramid[r + 1][c], pyramid[r + 1] && pyramid[r + 1][c + 1]];
+  return !below.some(x => x);
+}
+
+/* 所有可选牌位置：金字塔自由牌 + 弃牌堆顶 */
+function freePositions(state){
+  const list = [];
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < state.pyramid[r].length; c++){
+      if (state.pyramid[r][c] && isFree(state.pyramid, r, c)){
+        list.push({ zone:'pyr', r:r, c:c });
+      }
+    }
+  }
+  if (state.waste.length) list.push({ zone:'waste', i: state.waste.length - 1 });
+  return list;
+}
+
+function cardAt(state, pos){
+  if (pos.zone === 'waste') return state.waste[pos.i];
+  return state.pyramid[pos.r][pos.c];
+}
+
+function pairOk(a, b){ return a.r + b.r === 13; }
+
+/* 消除：单张 K 或两张和 13。srcB 可为 null */
+function removePair(state, srcA, srcB){
+  const a = cardAt(state, srcA);
+  const b = srcB ? cardAt(state, srcB) : null;
+  if (!a) return { ok:false, why:'empty' };
+  if (!b){
+    if (a.r !== 13) return { ok:false, why:'notK' };
+  } else if (!pairOk(a, b)){
+    return { ok:false, why:'nopair' };
+  }
+  const drop = pos => {
+    if (pos.zone === 'waste') state.waste.pop();
+    else state.pyramid[pos.r][pos.c] = null;
+  };
+  drop(srcA);
+  if (b) drop(srcB);
+  state.moves++;
+  state.cleared += b ? 2 : 1;
+  state.score += 10;
+  return { ok:true };
+}
+
+function dealStock(state){
+  if (state.stock.length){
+    state.waste.push(state.stock.pop());
+    state.moves++;
+    return { ok:true, recycled:false };
+  }
+  /* 牌堆空：把弃牌堆收回重翻 */
+  if (state.waste.length){
+    while (state.waste.length) state.stock.push(state.waste.pop());
+    return { ok:true, recycled:true };
+  }
+  return { ok:false, why:'empty' };
+}
+
+function clearedCount(state){ return state.cleared; }
+
+function isWon(state){
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < state.pyramid[r].length; c++){
+      if (state.pyramid[r][c]) return false;
+    }
+  }
+  return true;
+}
+
+function countCards(state){
+  let n = state.waste.length + state.stock.length;
+  for (let r = 0; r < ROWS; r++) for (const c of state.pyramid[r]) if (c) n++;
+  return n;
+}
+
+function findHint(state){
+  const free = freePositions(state);
+  /* K 单消 */
+  for (const p of free){
+    if (cardAt(state, p).r === 13) return { src:p };
+  }
+  /* 两张配对 */
+  for (let i = 0; i < free.length; i++){
+    for (let j = i + 1; j < free.length; j++){
+      if (pairOk(cardAt(state, free[i]), cardAt(state, free[j]))){
+        return { src:free[i], dst:free[j] };
+      }
+    }
+  }
+  return null;
+}
+
+/* ================= 界面 ================= */
+(function(){
+  const $ = function(id){ return document.getElementById(id); };
+  const STORE = 'pyramid_save_v1';
+
+  let state = null;
+  let history = [];
+  let selected = null;
+  let timer = null;
+  let ended = false;
+
+  /* ---------- 音效（WebAudio 现场合成，零外部文件） ---------- */
+  let actx = null;
+  let sndOn = (function(){ try { return localStorage.getItem('pyramid_snd') !== '0'; } catch(e){ return true; } })();
+
+  function ac(){
+    try{
+      if (!actx){
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        actx = new C();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }catch(e){ return null; }
+  }
+
+  function blip(freq, dur, vol, type, when){
+    const c = ac(); if (!c || !sndOn) return;
+    const t0 = c.currentTime + (when || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+
+  function swish(dur, vol, freq, when){
+    const c = ac(); if (!c || !sndOn) return;
+    const n = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++){
+      const k = 1 - i / n;
+      d[i] = (Math.random() * 2 - 1) * k * k;
+    }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = freq || 1800; bp.Q.value = 0.8;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.start(c.currentTime + (when || 0));
+  }
+
+  function sfx(name){
+    if (!sndOn) return;
+    try{
+      if (name === 'pick'){
+        swish(0.045, 0.16, 3000); blip(820, 0.04, 0.04, 'triangle');
+      } else if (name === 'place'){
+        swish(0.07, 0.22, 1300); blip(150, 0.10, 0.10, 'sine');
+      } else if (name === 'clear'){
+        [523, 659, 784].forEach(function(f, i){ blip(f, 0.18, 0.09, 'triangle', i * 0.06); });
+      } else if (name === 'deal'){
+        swish(0.06, 0.15, 1600); blip(1200, 0.03, 0.03, 'triangle');
+      } else if (name === 'win'){
+        [523, 659, 784, 1047, 1319, 1568].forEach(function(f, i){ blip(f, 0.34, 0.10, 'triangle', i * 0.115); });
+        swish(0.32, 0.09, 900);
+      } else if (name === 'bad'){
+        blip(112, 0.12, 0.09, 'sawtooth');
+      } else if (name === 'tap'){
+        blip(560, 0.04, 0.045, 'square');
+      }
+    }catch(e){}
+  }
+
+  function syncSnd(){
+    const b = $('btnSnd');
+    if (!b) return;
+    b.textContent = sndOn ? '音效' : '静音';
+    b.classList.toggle('on', sndOn);
+    b.style.fontWeight = sndOn ? '700' : '';
+  }
+
+  /* ---------- 存档 ---------- */
+  function save(){
+    try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){}
+  }
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORE);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.pyramid || s.pyramid.length !== ROWS || !s.waste || !s.stock) return null;
+      if (countCards(s) !== 52) return null;
+      return s;
+    }catch(e){ return null; }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function cardEl(card, pos){
+    const el = document.createElement('div');
+    el.className = 'card' + (isRed(card.s) ? ' red' : '');
+    el.innerHTML = '<span class="cn"><b>' + RANK_CH[card.r] + '</b><i>' + SUIT_CH[card.s] + '</i></span>' +
+                   '<span class="big">' + SUIT_CH[card.s] + '</span>';
+    if (pos.zone === 'pyr'){ el.dataset.zone = 'pyr'; el.dataset.r = pos.r; el.dataset.c = pos.c; }
+    else { el.dataset.zone = 'waste'; el.dataset.i = pos.i; }
+    return el;
+  }
+
+  function render(){
+    const pyr = $('pyramid');
+    const table = $('table');
+    pyr.innerHTML = '';
+    const W = table.clientWidth - 16;
+    const maxN = ROWS;
+    const dx = 0.55;
+    /* 反解牌宽：最宽行总宽 = cw*(1+(maxN-1)*dx) <= W */
+    let cw = Math.floor(W / (1 + (maxN - 1) * dx));
+    cw = Math.max(34, Math.min(cw, 96));
+    const ch = Math.round(cw * 1.42);
+    document.documentElement.style.setProperty('--cw', cw + 'px');
+    document.documentElement.style.setProperty('--ch', ch + 'px');
+    const dxpx = Math.round(cw * dx);
+    const dy = Math.round(ch * 0.36);
+    const pyramidH = ch + (ROWS - 1) * dy;
+
+    for (let r = 0; r < ROWS; r++){
+      const row = state.pyramid[r];
+      const n = row.length;
+      const rowW = cw + (n - 1) * dxpx;
+      const x0 = (W - rowW) / 2;
+      for (let c = 0; c < n; c++){
+        const card = row[c];
+        if (!card) continue;
+        const pos = { zone:'pyr', r:r, c:c };
+        const el = cardEl(card, pos);
+        const free = isFree(state.pyramid, r, c);
+        if (!free) el.classList.add('locked');
+        if (selected && selected.zone === 'pyr' && selected.r === r && selected.c === c) el.classList.add('sel');
+        el.style.left = (x0 + c * dxpx) + 'px';
+        el.style.top = (r * dy) + 'px';
+        el.style.zIndex = r;
+        pyr.appendChild(el);
+      }
+    }
+
+    /* 弃牌堆 */
+    const waste = $('waste');
+    waste.innerHTML = '';
+    if (state.waste.length){
+      const top = state.waste[state.waste.length - 1];
+      const el = cardEl(top, { zone:'waste', i: state.waste.length - 1 });
+      if (selected && selected.zone === 'waste') el.classList.add('sel');
+      waste.appendChild(el);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'ph'; ph.textContent = '废';
+      waste.appendChild(ph);
+    }
+
+    /* 牌堆 */
+    const stock = $('stock');
+    stock.classList.toggle('dead', state.stock.length === 0 && !state.waste.length);
+
+    updateStats();
+  }
+
+  function updateStats(){
+    $('sc').textContent = state.score;
+    $('mv').textContent = state.moves;
+    $('dn').textContent = state.cleared;
+    $('tm').textContent = fmtTime(state.elapsed);
+  }
+
+  function fmtTime(s){
+    const m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  let toastT = null;
+  function toast(msg, ms){
+    if (!msg) return;
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('on'); }, ms || 1900);
+  }
+
+  /* ---------- 交互 ---------- */
+  function isPosFree(pos){
+    if (pos.zone === 'waste') return state.waste.length > 0 && pos.i === state.waste.length - 1;
+    return !!state.pyramid[pos.r][pos.c] && isFree(state.pyramid, pos.r, pos.c);
+  }
+
+  function trySelect(pos){
+    if (!isPosFree(pos)){
+      toast('这张牌还被压住，暂时不能选');
+      sfx('bad');
+      return;
+    }
+    const card = cardAt(state, pos);
+    /* K 点数 13，可单独消除 */
+    if (card.r === 13){
+      const before = snap(state);
+      const res = removePair(state, pos, null);
+      if (res.ok){
+        history.push(before);
+        selected = null;
+        save();
+        render();
+        sfx('clear');
+        checkWin();
+      }
+      return;
+    }
+    if (selected){
+      if (selected.zone === pos.zone &&
+          ((pos.zone === 'pyr' && selected.r === pos.r && selected.c === pos.c) ||
+           (pos.zone === 'waste' && selected.i === pos.i))){
+        selected = null; render(); return;
+      }
+      tryPair(selected, pos);
+      return;
+    }
+    selected = pos;
+    sfx('pick');
+    render();
+  }
+
+  function tryPair(srcA, srcB){
+    if (ended) return;
+    const a = cardAt(state, srcA), b = cardAt(state, srcB);
+    /* K 单独：若第二张也是同一张以外不适用；这里先判两张 */
+    const before = snap(state);
+    let res;
+    if (pairOk(a, b)){
+      res = removePair(state, srcA, srcB);
+    } else {
+      /* 不成对，改选第二张 */
+      selected = srcB;
+      sfx('pick');
+      render();
+      toast('两张点数相加要等于 13');
+      return;
+    }
+    if (!res.ok){
+      sfx('bad'); shake(); return;
+    }
+    history.push(before);
+    selected = null;
+    save();
+    render();
+    sfx('clear');
+    checkWin();
+  }
+
+  function shake(){
+    const t = $('table');
+    t.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],
+      {duration:180});
+  }
+
+  function checkWin(){
+    if (!isWon(state) || ended) return;
+    ended = true;
+    clearInterval(timer);
+    sfx('win');
+    try{ localStorage.removeItem(STORE); }catch(e){}
+    $('winInfo').innerHTML = '用时 ' + fmtTime(state.elapsed) + '，共 ' + state.moves + ' 步，得分 ' + state.score + '。';
+    $('win').classList.remove('hide');
+  }
+
+  /* ---------- 按钮 ---------- */
+  function startNew(){
+    if (!state) return;
+    if (!ended && state.moves > 0){
+      if (!confirm('放弃当前这局，重新发牌？')) return;
+    }
+    state = newGame();
+    history = [];
+    selected = null;
+    ended = false;
+    $('win').classList.add('hide');
+    save();
+    render();
+    startTimer();
+    sfx('deal');
+  }
+
+  function startTimer(){
+    clearInterval(timer);
+    timer = setInterval(function(){
+      if (ended) return;
+      state.elapsed++;
+      $('tm').textContent = fmtTime(state.elapsed);
+      if (state.elapsed % 5 === 0) save();
+    }, 1000);
+  }
+
+  function doUndo(){
+    if (ended) return;
+    if (!history.length){ toast('没有可撤销的步数'); return; }
+    state = history.pop();
+    selected = null;
+    save();
+    render();
+    sfx('pick');
+  }
+
+  function doDeal(){
+    if (ended) return;
+    const before = snap(state);
+    const res = dealStock(state);
+    if (!res.ok){ toast('牌堆和弃牌堆都空了'); sfx('bad'); return; }
+    history.push(before);
+    selected = null;
+    save();
+    render();
+    sfx('deal');
+    if (res.recycled) toast('弃牌已收回牌堆，可继续翻');
+  }
+
+  function doHint(){
+    if (ended) return;
+    const h = findHint(state);
+    if (!h){ toast('暂时没有可配对的牌，翻牌堆试试'); sfx('bad'); return; }
+    selected = null;
+    render();
+    sfx('tap');
+    const mark = pos => {
+      let el;
+      if (pos.zone === 'pyr') el = document.querySelector('.card[data-r="'+pos.r+'"][data-c="'+pos.c+'"]');
+      else el = document.querySelector('.card[data-zone="waste"]');
+      if (el) el.classList.add('hint');
+    };
+    mark(h.src);
+    if (h.dst) mark(h.dst);
+    setTimeout(function(){
+      const hs = document.querySelectorAll('.card.hint');
+      for (let i = 0; i < hs.length; i++) hs[i].classList.remove('hint');
+    }, 2100);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  $('pyramid').addEventListener('click', function(e){
+    if (ended) return;
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const pos = { zone:'pyr', r:+card.dataset.r, c:+card.dataset.c };
+    trySelect(pos);
+  });
+
+  $('waste').addEventListener('click', function(e){
+    if (ended) return;
+    const card = e.target.closest('.card');
+    if (!card) return;
+    trySelect({ zone:'waste', i:+card.dataset.i });
+  });
+
+  /* 点 K 直接消除（双击/连点）：选中后若为 K 再点一次即消 */
+  $('stock').addEventListener('click', doDeal);
+  $('btnNew').addEventListener('click', startNew);
+  $('btnUndo').addEventListener('click', doUndo);
+  $('btnHint').addEventListener('click', doHint);
+  $('btnAgain').addEventListener('click', startNew);
+
+  $('btnSnd').addEventListener('click', function(){
+    sndOn = !sndOn;
+    try{ localStorage.setItem('pyramid_snd', sndOn ? '1' : '0'); }catch(e){}
+    syncSnd();
+    if (sndOn) sfx('tap');
+  });
+
+  document.addEventListener('pointerdown', function(){
+    const c = ac();
+    if (c && c.state === 'suspended') c.resume();
+  }, {once: true});
+
+  document.addEventListener('keydown', function(e){
+    if (!state) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); doUndo(); return; }
+    if (e.key === 'n' || e.key === 'N') startNew();
+    if (e.key === 'h' || e.key === 'H') doHint();
+    if (e.key === 'Escape'){ selected = null; render(); }
+  });
+
+  let rz = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(rz);
+    rz = setTimeout(function(){ if (state) render(); }, 120);
+  });
+
+  /* ---------- 启动 ---------- */
+  function beginGame(){
+    state = load();
+    const firstTime = !state;
+    if (!state){
+      state = newGame();
+      save();
+    }
+    history = [];
+    render();
+    startTimer();
+    syncSnd();
+    if (isWon(state)){
+      ended = true;
+      $('win').classList.add('hide');
+    }
+    if (firstTime){
+      setTimeout(function(){ toast('点选两张点数和为 13 的牌消除；K 可单独消除；点下方牌堆翻牌', 4200); }, 400);
+    }
+  }
+  $('startBtn').addEventListener('click', function(){
+    $('start').style.display = 'none';
+    beginGame();
+  });
+})();
+</script>
+</body>
+</html>
