@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天涯游戏 · 永远免费</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Noto Serif SC","Songti SC",system-ui,sans-serif}
+  body{
+    min-height:100vh;
+    background:radial-gradient(130% 90% at 50% -10%,#d2513d 0%,#ab2c1f 42%,#7c1712 100%);
+    padding:34px 16px 40px;
+  }
+  .head{text-align:center;margin-bottom:28px}
+  .head h1{color:#f7e2b6;font-size:30px;letter-spacing:3px}
+  .head h2{color:#e8c98a;font-size:14px;letter-spacing:2px;margin-top:8px;font-weight:normal}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:18px;
+    max-width:860px;
+    margin:0 auto;
+  }
+  .item{
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    background:#fff;border:1px solid rgba(214,184,110,.55);border-radius:16px;
+    padding:20px 14px;text-decoration:none;color:#3a1a14;
+    box-shadow:0 4px 14px rgba(40,15,5,.25);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .item:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(40,15,5,.35)}
+  .item img{width:96px;height:96px;object-fit:contain}
+  .item .name{font-size:17px;font-weight:700;color:#a82222;letter-spacing:1px}
+  .item .desc{font-size:12px;color:#8a6a52;text-align:center;line-height:1.6}
+  .foot{text-align:center;color:#e8c98a;font-size:12px;margin-top:24px;letter-spacing:1px}
+  .qr{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:34px}
+  .qr-card{background:transparent;border:none;padding:0;box-shadow:none}
+  .qr-card img{width:84px;height:84px;object-fit:contain;display:block}
+  .qr-tip{color:#f7e2b6;font-size:12px;letter-spacing:.6px;background:rgba(122,24,17,.6);border:1px solid rgba(214,150,45,.5);padding:4px 12px;border-radius:999px;box-shadow:0 2px 6px rgba(40,15,5,.25)}
+  @media (max-width:480px){.qr-card img{width:70px;height:70px}}
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>天涯游戏</h1>
+    <h2>手机电脑均可玩<br>免注册 · 永远免费 · 永畅玩</h2>
+  </div>
+
+  <div class="grid">
+    <a class="item" href="wep.html">
+      <img src="icon1_wep.png" alt="娃儿牌">
+      <span class="name">娃儿牌</span>
+      <span class="desc">免注册 · 点击即玩</span>
+    </a>
+
+  </div>
+  <br><br><br><br>
+  <div class="qr">
+    <div class="qr-card">
+      <img src="qrcode.png" alt="打赏作者 · 扫码支持">
+    </div>
+    <p class="qr-tip">打赏作者 · 扫码支持</p>
+  </div>
+
+  <div class="foot">Copyright © 2009 ~ ∞<br>Fullmap.cn All rights reserved.</div>
+</body>
+</html>
