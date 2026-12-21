@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#52150e">
-<title>三人斗地主 v31</title>
+<title>三人斗地主 v43</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#4a120b;
@@ -41,6 +41,16 @@ header button.on{background:linear-gradient(180deg,#f7cd63,#e0a93c);color:#3a240
 .seat .who.lord{color:#ffb347}
 .seat .cnt{font-size:11px;color:#f0c6ab}
 .aiHand{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.playLog{font-size:10px;color:#f5cdaa;letter-spacing:.2px;max-width:96vw;text-align:center;line-height:1.5;opacity:.92;margin-bottom:2px}
+.playLog b{color:#ffe1a8;font-weight:700}
+.seat{position:relative}
+
+
+
+
+.seat .cnt.pass{color:#ff9c6b;font-weight:700;text-shadow:0 0 10px rgba(255,140,80,.6)}.orderStrip i{font-style:normal;color:#d99a72;font-size:10px}.seat.active .who{color:#ffe9b8}
+.seat.active .cnt{color:#ffe9b8}
+
 .aiHand .mini{width:23px;height:33px;border-radius:4px;
   background:linear-gradient(135deg,#2f78c4,#123c6e);border:1px solid #0b2a52;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
@@ -187,7 +197,7 @@ table.hist tr.tot td{border-top:1px solid rgba(255,214,170,.3);background:rgba(0
       <span>我的牌 <b id="myCount">0</b></span>
     </div>
     <div class="sp"></div>
-    <button id="btnDir">↺ 逆时针</button>
+
     <button id="btnHist">战绩</button>
     <button id="btnNew">新局</button>
     <button id="btnSnd">音效</button>
@@ -208,11 +218,11 @@ table.hist tr.tot td{border-top:1px solid rgba(255,214,170,.3);background:rgba(0
     </div>
 
     <div class="board">
-      <div class="zoneLabel" id="boardLabel">准备开局</div>
       <div class="zone" id="boardZone"></div>
     </div>
 
     <div class="myArea">
+      <div class="playLog" id="playLog">出牌记录：—</div>
       <div class="myHand" id="myHand"></div>
       <div class="controls">
         <button id="btnHint">提示</button>
@@ -386,15 +396,26 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
   const ME = 0, AI1 = 1, AI2 = 2;
   const NAMES = ['我', '外婆', '老徐'];
   // 逆时针出牌：我 → 外婆(左·下家) → 老徐(右·上家) → 我
-  const ORDER = [ME, AI1, AI2];
-  let LEFT = true;   // true = 逆时针（我 → 左手边外婆 → 右手边老徐）；false = 顺时针
-  const posOf = idx => idx === 0 ? '' : (LEFT ? (idx === AI1 ? '下家' : '上家') : (idx === AI1 ? '上家' : '下家'));
+  const ORDER = [ME, AI2, AI1];   // 固定逆时针：我 → 老徐(右手边·下家) → 外婆(左手边·上家) → 我
+  const posOf = idx => idx === 0 ? '' : (idx === AI2 ? '下家' : '上家');
 
   let hands = [[], [], []];
   let lord = 0;
   let current = 0;
   let last = null;          // {player, cards, info}
   let passCount = 0;
+  let passMsg = '';   // 最近一条过牌提示
+  let actLog = [];    // 出牌记录（最近 4 条，客观反映真实轮转）
+  const pbTimers = {};
+  function cardTxt(cards){ return cards.map(c => rankLabel(c.v) + (c.s != null && SUIT_CH[c.s] ? SUIT_CH[c.s] : '')).join(' '); }
+  let actNo = 0;
+  function pushAct(s){ actNo++; actLog.push('#' + actNo + ' ' + s); if (actLog.length > 4) actLog.shift(); }
+  let passFlash = { idx: -1, until: 0 };
+  function flashPass(idx){
+    if (idx === ME) return;
+    /* 要不起标记一直留到下一次有人出牌或过牌，绝不一闪而过 */
+    passFlash = { idx: idx, until: Date.now() + 1e9 };
+  }
   let ended = false;
   let selected = [];        // 玩家选中的牌 id
   let actx = null;
@@ -533,19 +554,45 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
     }
     return null;
   }
-  const PACK_BY_IDX=['me','up','down'];
-  let vAudio=null;
+  /* 语音包与座位对齐：外婆是女声(down)、老徐是男声(up)，按音高实测后对调 */
+  const PACK_BY_IDX=['me','down','up'];
+  /* 语音预解码：开局就把全部语音解成 AudioBuffer，出牌那一刻同步发声，不再慢半拍 */
+  const voiceBuf = {};
+  let voicesPrimed = false;
+  function primeVoices(){
+    if (voicesPrimed) return;
+    const c = ac(); if (!c) return;
+    voicesPrimed = true;
+    Object.keys(VOICE).forEach(function(pack){
+      const pk = VOICE[pack] || {};
+      Object.keys(pk).forEach(function(key){
+        try{
+          fetch(pk[key]).then(function(r){ return r.arrayBuffer(); }).then(function(ab){
+            return new Promise(function(res){
+              try{ c.decodeAudioData(ab, function(b){ voiceBuf[pack + '|' + key] = b; res(); }, function(){ res(); }); }
+              catch(e){ res(); }
+            });
+          }).catch(function(){});
+        }catch(e){}
+      });
+    });
+  }
   function playVoice(key, idx){
     if(!sndOn||key==null) return;
     const pack=PACK_BY_IDX[idx||0]||'me';
+    const buf=voiceBuf[pack + '|' + key];
+    const c=ac();
+    if (buf && c){
+      try{
+        const s=c.createBufferSource(); s.buffer=buf;
+        const g=c.createGain(); g.gain.value=1;
+        s.connect(g); g.connect(c.destination); s.start();
+        return;
+      }catch(e){}
+    }
     const src=VOICE[pack]&&VOICE[pack][key];
     if(!src) return;
-    try{
-      if(!vAudio) vAudio=new Audio();
-      vAudio.src=src;
-      vAudio.currentTime=0;
-      vAudio.play().catch(()=>{});
-    }catch(e){}
+    try{ const a=new Audio(src); a.play().catch(function(){}); }catch(e){}
   }
   function speak(text){
     if (!sndOn || !text) return;
@@ -575,7 +622,10 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
 
   /* ---------- 发牌 ---------- */
   function deal(){
+    primeVoices();          /* 开局先把语音解码好 */
     clearTimeout(dealTimer);
+    clearTimeout(aiTimer);
+    aiTimer = null;
     const deck = shuffle(makeDeck());
     hands = [[], [], []];
     const queue = [];
@@ -595,6 +645,9 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
     ended = false;
     selected = [];
     revealed = [[], [], []];
+    actLog = [];
+    actNo = 0;
+    passFlash = { idx: -1, until: 0 };
     dealing = true;
     render();
     toast((lord === ME ? '你是地主，拿到底牌先出！' : NAMES[lord] + ' 是地主，先出牌'), 3200);
@@ -607,6 +660,7 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
       for (let h of hands) sortHand(h);
       dealing = false;
       render();
+      toast('逆时针出牌：我 → 老徐 → 外婆', 3600);
       scheduleAi();
       return;
     }
@@ -680,21 +734,31 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
     document.documentElement.style.setProperty('--bcw', bcw + 'px');
     document.documentElement.style.setProperty('--bch', bch + 'px');
 
-    /* 我的手牌 */
+    /* 我的手牌：内容/选中/宽度都没变就不重建，避免点击与刷新时闪 */
     const mh = $('myHand');
-    const mEls = [];
-    for (const card of me){
-      const el = cardEl(card);
-      if (selected.includes(card.id)) el.classList.add('sel');
-      el.addEventListener('click', () => toggleSelect(card.id));
-      mEls.push(el);
+    const mSig = me.map(c => c.id).join(',') + '|' + selected.join(',') + '|' + Math.round(mh.clientWidth) + '|' + mcw;
+    if (mh.dataset.sig !== mSig){
+      const mEls = [];
+      for (const card of me){
+        const el = cardEl(card);
+        if (selected.includes(card.id)) el.classList.add('sel');
+        el.addEventListener('click', () => toggleSelect(card.id));
+        mEls.push(el);
+      }
+      /* 我的手牌只放一行，间距按窗口宽度自动调节 */
+      placeInRows(mh, mEls, mcw, true);
+      mh.dataset.sig = mSig;
     }
-    /* 我的手牌只放一行，间距按窗口宽度自动调节 */
-    placeInRows(mh, mEls, mcw, true);
 
     /* AI 座位 */
     renderSeat(AI1, $('hand1'), $('cnt1'), $('name1'));
     renderSeat(AI2, $('hand2'), $('cnt2'), $('name2'));
+    $('seat1').classList.toggle('active', !ended && current === AI1);
+    $('seat2').classList.toggle('active', !ended && current === AI2);
+    $('turn').classList.toggle('me', !ended && current === ME);
+
+
+    $('playLog').innerHTML = actLog.length ? '出牌记录：' + actLog.join(' → ') : '出牌记录：—';
 
     /* 中央出牌区 */
     const zone = $('boardZone');
@@ -710,30 +774,32 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
       document.documentElement.style.setProperty('--bch', bzH + 'px');
       const zEls = last.cards.map(card => cardEl(card, { mini:false }));
       placeInRows(zone, zEls, bzW, true);
-      $('boardLabel').textContent = NAMES[last.player] + ' 出了「' + TYPE_NAME[last.info.type] + '」';
-    } else {
-      $('boardLabel').textContent = freeNow()
-        ? (current === ME && !dealing ? '该你打了' : NAMES[current] + ' 领出')
-        : '等到起';
+
     }
 
+
     $('myCount').textContent = me.length;
-    $('turn').textContent = NAMES[current];
-    $('btnPass').disabled = ended || freeNow() || dealing;
-    $('btnPlay').disabled = ended || dealing;
+    $('turn').textContent = NAMES[current] + (current === ME ? '' : '（' + posOf(current) + '）');
+    $('btnPass').disabled = ended || dealing || current !== ME || freeNow();
+    $('btnPlay').disabled = ended || dealing || current !== ME;
   }
 
   function renderSeat(idx, handEl, cntEl, nameEl){
     const h = dealing ? revealed[idx] : hands[idx];
-    cntEl.textContent = h.length + ' 张';
+    const flashing = passFlash.idx === idx && Date.now() < passFlash.until;
+    cntEl.textContent = h.length + ' 张' + (flashing ? ' · 要不起' : '');
+    cntEl.classList.toggle('pass', flashing);
     nameEl.textContent = NAMES[idx] + (posOf(idx) ? ' · ' + posOf(idx) : '') + (idx === lord ? ' · 地主' : ' · 农民');
     nameEl.classList.toggle('lord', idx === lord);
-    handEl.innerHTML = '';
+    /* 牌背只在张数变化时重建，避免每次刷新都整排重画导致的闪烁 */
     const show = Math.min(h.length, 12);
-    for (let i = 0; i < show; i++){
-      const m = document.createElement('div');
-      m.className = 'mini';
-      handEl.appendChild(m);
+    if (handEl.childElementCount !== show){
+      handEl.innerHTML = '';
+      for (let i = 0; i < show; i++){
+        const m = document.createElement('div');
+        m.className = 'mini';
+        handEl.appendChild(m);
+      }
     }
   }
 
@@ -941,43 +1007,64 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
     boomSfx();
   }
   function doPlay(idx, cards, info){
+    if (ended || idx !== current) return;
     hands[idx] = hands[idx].filter(c => !cards.some(x => x.id === c.id));
     last = { player: idx, cards: cards.slice(), info: info };
     passCount = 0;
+    passMsg = '';
+    passFlash = { idx: -1, until: 0 };
+    pushAct(NAMES[idx] + ' 出 ' + cardTxt(cards));
     selected = [];
-    playOut(info, idx);
-    if (info.type === 'bomb' || info.type === 'rocket') showBoom();
-    render();
-    if (hands[idx].length === 0){ endGame(idx); return; }
-    nextTurn();
+    const bombNow = (info.type === 'bomb' || info.type === 'rocket');
+    if (hands[idx].length === 0){
+      render();
+      playOut(info, idx);
+      if (bombNow) showBoom();
+      endGame(idx);
+      return;
+    }
+    nextTurn();          /* 先把桌面刷成"这手牌已经打出"的样子 */
+    playOut(info, idx);  /* 紧接着出声，画面和声音对得上 */
+    if (bombNow) showBoom();
   }
 
   function doPass(idx){
+    if (ended || idx !== current) return;
     passCount++;
+    passMsg = NAMES[idx] + ' 要不起';
+    pushAct(NAMES[idx] + ' 要不起');
+    flashPass(idx);
     sfx('pass');
     playVoice('pass', idx);
     selected = [];
-    render();
     if (passCount >= 2){ last = null; passCount = 0; }
-    nextTurn();
+    nextTurn();   /* 只刷新一次，牌背不再闪 */
   }
 
   function nextTurn(){
-    current = (current + (LEFT ? 1 : 2)) % 3;   // 逆时针：0→1→2→0（我→外婆→老徐）；顺时针：0→2→1→0
+    current = ORDER[(ORDER.indexOf(current) + 1) % 3];   // 逆时针：我→老徐→外婆→我
     render();
     scheduleAi();
   }
 
   /* ---------- AI ---------- */
+  let aiTimer = null;
+  let acting = false;
   function scheduleAi(){
+    clearTimeout(aiTimer);
+    aiTimer = null;
     if (ended) return;
     if (current === ME) return;
-    setTimeout(aiAct, TURN_DELAY);
+    aiTimer = setTimeout(function(){ aiTimer = null; aiAct(); }, TURN_DELAY);
   }
 
   function aiAct(){
     if (ended) return;
+    if (current === ME) return;
+    if (acting) return;
     const idx = current;
+    acting = true;
+    setTimeout(function(){ acting = false; }, 260);
     const hand = hands[idx];
     if (freeNow()){
       const cards = aiFree(hand);
@@ -1145,16 +1232,7 @@ const TYPE_NAME = { single:'单张', pair:'对子', triple:'三张', triple1:'�
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
 
-  /* ---------- 出牌方向 ---------- */
-  function dirText(){ $('btnDir').textContent = LEFT ? '↺ 逆时针' : '↻ 顺时针'; }
-  try { if (localStorage.getItem('ddz.dir') === 'r') LEFT = false; } catch(e){}
-  dirText();
-  $('btnDir').addEventListener('click', function(){
-    LEFT = !LEFT;
-    try { localStorage.setItem('ddz.dir', LEFT ? 'l' : 'r'); } catch(e){}
-    dirText();
-    render();
-  });
+
   /* ---------- 提示按钮 ---------- */
   $('btnHint').addEventListener('click', selectHint);
   if (location.search.indexOf('dbg') >= 0) window.__ddz = {
