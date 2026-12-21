@@ -121,7 +121,17 @@
     border-radius:2px;padding:1px 1.5px;font-weight:700}
   .card .mk.t{top:2px;right:2px}
   .card .mk.b{bottom:1px;right:1px;transform:rotate(180deg)}
-  .card.jiang{box-shadow:0 0 0 1.6px rgba(140,32,24,.95),0 2px 6px rgba(90,20,16,.28);outline:1px solid rgba(140,32,24,.45)}
+  /* 将牌：白色晕光常亮 + 整体亮度舒缓呼吸（约 6 秒一轮）
+     只动 opacity，走合成层，不重绘阴影，绝不掉帧跳闪 */
+  .card.jiang{border-color:rgba(255,255,255,.92);
+    box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.92),inset 0 0 9px rgba(255,255,255,.5),
+      0 0 15px 4.5px rgba(255,255,255,.98),0 2px 6px rgba(90,20,16,.28);
+    animation:jiangBreath 6s cubic-bezier(.45,0,.55,1) infinite;
+    will-change:opacity}
+  @keyframes jiangBreath{
+    0%,100%{opacity:.85}
+    50%{opacity:1}
+  }
   .card.sel{box-shadow:0 0 0 2.5px var(--red),0 6px 12px rgba(120,30,20,.3);transform:translateX(5px);z-index:20!important;animation:selFp .8s infinite}
   .card.fresh{background:linear-gradient(158deg,#fff7d6,#fdeca6 48%,#f6d98a 80%,#eecf86);
     box-shadow:0 0 0 2.5px rgba(230,160,30,.95),0 0 10px rgba(240,180,50,.6);animation:fp .9s infinite}
@@ -274,7 +284,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="tile" title="娃儿牌">娃</span><span>娃儿牌</span><span class="ver">v56</span></div>
+    <div class="brand"><span class="tile" title="娃儿牌">娃</span><span>娃儿牌</span><span class="ver">v69</span></div>
     <div class="meta">
       <span class="tag" id="roundTag">第 1 局</span>
       <span class="tag jiang" id="jiangTag">将 · 福</span>
@@ -713,6 +723,20 @@ function drawCard(p, n){
   if(got) flick(.18);
   return got;
 }
+/* 补牌/再摸：一张一张上手，每张间隔 FILL_BEAT（0.6 秒），5摸2 / 6摸3 / 7摸4 / 8摸5 都一样 */
+async function drawSequential(p, n){
+  let got = 0;
+  for(let k=0;k<n;k++){
+    if(!S.pile.length) break;
+    const c = S.pile.pop();
+    p.hand.push(c); got++;
+    if(p.human){ S.newIds.push(c.id); S.freshUntil = Date.now()+5000; scheduleFreshClear(); }
+    playAct(p.i, 'draw');
+    flick(.18); render();
+    await sleep(FILL_BEAT);
+  }
+  return got;
+}
 async function resolveMeldsStep(p){
   for(const s of SUIT_KEYS){
     const m = p.melds.find(x=>x.s===s);
@@ -721,22 +745,25 @@ async function resolveMeldsStep(p){
       if(inHand.length){
         inHand.forEach(c=>p.hand.splice(p.hand.indexOf(c),1));
         m.cards.push(...inHand);
-        const got = drawCard(p, inHand.length);
-        if(got < inHand.length) S.starved = true;
-        log(p.name + ' 巴起 ' + SUITS[s].c + '×' + inHand.length + '，再摸 ' + got + ' 张');
-        if(p.human) toast('巴起 ' + SUITS[s].c + '×' + inHand.length + '，再摸 ' + got + ' 张');
+        const need = inHand.length;
+        log(p.name + ' 巴起 ' + SUITS[s].c + '×' + need + '，再摸 ' + Math.min(need, S.pile.length) + ' 张');
+        if(p.human) toast('巴起 ' + SUITS[s].c + '×' + need + '，再摸 ' + Math.min(need, S.pile.length) + ' 张');
         playAct(p.i, 'ba');
+        render(); await sleep(BEAT);
+        const got = await drawSequential(p, need);
+        if(got < need) S.starved = true;
         return true;
       }
     }else if(inHand.length >= 4){
       inHand.forEach(c=>p.hand.splice(p.hand.indexOf(c),1));
       p.melds.push({ s, cards:inHand.slice() });
       const need = inHand.length - 3;
-      const got = drawCard(p, need);
-      if(got < need) S.starved = true;
-      log(p.name + ' 下水 ' + SUITS[s].c + '×' + inHand.length + '，补摸 ' + got + ' 张');
-      if(p.human) toast('下水 ' + SUITS[s].c + '×' + inHand.length + '，补摸 ' + got + ' 张');
+      log(p.name + ' 下水 ' + SUITS[s].c + '×' + inHand.length + '，补摸 ' + Math.min(need, S.pile.length) + ' 张');
+      if(p.human) toast('下水 ' + SUITS[s].c + '×' + inHand.length + '，补摸 ' + Math.min(need, S.pile.length) + ' 张');
       playAct(p.i, 'xia');
+      render(); await sleep(BEAT);
+      const got = await drawSequential(p, need);
+      if(got < need) S.starved = true;
       return true;
     }
   }
@@ -953,6 +980,7 @@ function resolvePending(v){ const r = S.pending; S.pending = null; if(r) r(v); r
 
 /* 流程 */
 const BEAT = 1000;   /* 每步动作停留 1 秒 */
+const FILL_BEAT = 600;   /* 补摸逐张上手的间隔 0.6 秒 */
 async function dealAnimation(){
   for(let k=1;k<=18;k++){ S.dealStep = k; flick(.15); render(); await sleep(56); }
   S.dealStep = null; render(); await sleep(220);
@@ -1042,7 +1070,8 @@ async function playRound(){
     render(); sayCard(card, p.i);
     await sleep(BEAT);
 
-    S.turnIdx = (S.turnIdx + 1) % S.activeIds.length;
+    /* 逆时针：轮到屏幕右侧那一家 */
+    S.turnIdx = (S.turnIdx - 1 + S.activeIds.length) % S.activeIds.length;
   }
 }
 function unDiscard(card){
@@ -1080,14 +1109,9 @@ function endRound(reason, winnerId){
   let lowest = rows[0];
   rows.forEach(x=>{ if(x.r.score < lowest.r.score) lowest = x; });
   S.lastLowest = lowest.p.i;
-  /* 输赢分：按胡数差折算，胡数最高者赢，收另外两家的胡数差；1 胡差记 1 分，三家盈亏合计为 0 */
-  const maxScore = Math.max(...rows.map(x=>x.r.score));
+  /* 输赢分：按胡数两两结算，每家对各家的胡数差都算一遍；1 胡差记 1 分，三家盈亏合计为 0 */
   rows.forEach(x=>{
-    if(x.r.score === maxScore){
-      x.win = rows.reduce((s,y)=> s + (maxScore - y.r.score), 0);
-    }else{
-      x.win = -(maxScore - x.r.score);
-    }
+    x.win = rows.reduce((s,y)=> s + (x.r.score - y.r.score), 0);
   });
   S.history.push({ round:S.round, rows:rows.map(x=>({ id:x.p.i, name:x.p.name, score:x.r.score, win:x.win, hu:x.r.hu })) });
   /* 收官摊牌：三家手牌全展开；不足 3 张没做活的坎直接收走隐藏 */
